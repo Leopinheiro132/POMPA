@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { ScrollView, StyleSheet, RefreshControl, TouchableOpacity, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, RefreshControl, TouchableOpacity, Text, View, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Settings, Gauge, Wrench } from 'lucide-react-native';
 import { ExecutiveHeaderWidget } from '../../components/ExecutiveHeaderWidget';
@@ -15,20 +15,52 @@ import { useLogs } from '../../hooks/useLogs';
 import { calculateBreakdown } from '../../utils/calculations';
 import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../../constants/theme';
 
+/**
+ * Tela Principal — Dashboard de Indicadores (US03 / UC03 — Caso de Uso Independente).
+ *
+ * Estrutura de Dados:
+ * - `breakdown` (objeto agregado via `calculateBreakdown`) e `lastChangedKmMap`
+ *   (dicionário/mapa chaveado pelo ID da peça).
+ * - Motivo da escolha: O mapa hash `lastChangedKmMap[componentId]` permite consulta e
+ *   atualização da última quilometragem de troca de cada componente em tempo O(1),
+ *   enquanto `breakdown` centraliza os KPIs sem recalcular por componente de UI.
+ * - Papel da estrutura: Alimenta os cards executivos, gráficos de 12 meses e grade de
+ *   desgaste preventivo no Dashboard.
+ *
+ * Tratamento de Exceções:
+ * - Como é ativada: Pode ocorrer erro de leitura assíncrona no SQLite durante `onRefresh`
+ *   ou inconsistência temporária em `config` antes da hidratação inicial.
+ * - Como é tratada: `calculateBreakdown(config)` é protegido por bloco `try/catch` (e
+ *   guarda de estado `configLoading || !config || !breakdown` que evita renderização
+ *   prematura) e `onRefresh` captura falhas de recarregamento exibindo alerta amigável
+ *   sem encerrar a aplicação.
+ */
 export default function DashboardScreen() {
   const { config, loading: configLoading, updateConfig, updateRoutes, reloadConfig } = useConfig();
   const { logs, addLog, reloadLogs } = useLogs();
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
 
-  const breakdown = config ? calculateBreakdown(config) : null;
+  let breakdown = null;
+  if (config) {
+    try {
+      breakdown = calculateBreakdown(config);
+    } catch (err) {
+      console.error('Erro ao calcular breakdown do Dashboard:', err);
+    }
+  }
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await reloadConfig();
-    await reloadLogs();
-    setRefreshing(false);
-  }, []);
+    try {
+      await reloadConfig();
+      await reloadLogs();
+    } catch (err) {
+      Alert.alert('Erro ao atualizar', 'Não foi possível recarregar os dados do Dashboard.');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reloadConfig, reloadLogs]);
 
   const handleQuickLogService = async (serviceName, cost, type, customKm) => {
     const serviceKm = customKm || config.currentOdometer;

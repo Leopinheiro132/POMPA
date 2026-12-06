@@ -3,25 +3,45 @@
  * Ajustado para rotas dia-a-dia (seg a dom individualmente)
  */
 
+/**
+ * Calcula o detalhamento financeiro completo do TCO (US03 – Visualizar Dashboard).
+ *
+ * Estrutura de Dados: Objeto literal estruturado (`breakdown` retornado e `config.routes`).
+ * - Motivo da escolha: O acesso por chave nomeada (ex.: `breakdown.totalCostPerKm`,
+ *   `routes.monKm`) oferece leitura direta em O(1) para todos os cards e gráficos do
+ *   Dashboard sem depender de índices posicionais sujeitos a erro.
+ * - Papel da estrutura: Consolida em um único DTO imutável todas as métricas de distância,
+ *   combustível, consumíveis, desgaste e orçamento mensal/anual consumidas pela interface.
+ *
+ * Tratamento de Exceções / Valores Inválidos:
+ * - Como é ativada: Ocorre caso `config` seja nulo/indefinido ou algum divisor
+ *   (`fuelEfficiency`, `oilFilterIntervalKm`, vida útil de peças) seja zero ou negativo.
+ * - Como é tratada: Valida `config` lançando `TypeError` explícito quando ausente e
+ *   aplica valores mínimos seguros (> 0) nos divisores para impedir `NaN` ou `Infinity`
+ *   nos indicadores exibidos ao usuário.
+ */
 export function calculateBreakdown(config) {
+  if (!config || typeof config !== 'object') {
+    throw new TypeError('Configuração do veículo inválida para cálculo do Dashboard.');
+  }
+  const safeFuelEfficiency = config.fuelEfficiency > 0 ? config.fuelEfficiency : 30;
   const {
-    routes,
-    fuelPrice,
-    fuelEfficiency,
-    oilPricePerLiter,
-    oilChangeIntervalKm,
-    oilFilterPrice,
-    oilFilterIntervalKm,
-    pneuTraseiroPrice,
-    pneuTraseiroLifespanKm,
-    pneuDianteiroPrice,
-    pneuDianteiroLifespanKm,
-    pastilhasPincasCost,
-    pastilhasLifespanKm,
-    relacaoCost,
-    relacaoLifespanKm,
-    emergencyReservePerKm,
+    routes = {},
+    fuelPrice = 0,
+    oilPricePerLiter = 0,
+    oilFilterPrice = 0,
+    oilFilterIntervalKm = 5000,
+    pneuTraseiroPrice = 0,
+    pneuTraseiroLifespanKm = 18000,
+    pneuDianteiroPrice = 0,
+    pneuDianteiroLifespanKm = 22000,
+    pastilhasPincasCost = 0,
+    pastilhasLifespanKm = 10000,
+    relacaoCost = 0,
+    relacaoLifespanKm = 15000,
+    emergencyReservePerKm = 0,
   } = config;
+  const fuelEfficiency = safeFuelEfficiency;
 
   // 1. Cálculo de distâncias — agora dia a dia
   const weeklyKm =

@@ -129,7 +129,14 @@ export async function initDatabase() {
 }
 
 /**
- * Retorna a instância do banco
+ * Retorna a instância ativa do banco SQLite embarcado.
+ *
+ * Tratamento de Exceções:
+ * - Como a exceção é ativada: Disparada quando qualquer consulta ou inserção tenta acessar
+ *   o SQLite antes da execução de `initDatabase()` (`db === null`).
+ * - Como é tratada: Lança explicitamente `Error('Database not initialized...')`,
+ *   permitindo que os hooks (`useConfig`, `useLogs`) e telas capturem a exceção via
+ *   `try/catch` sem causar falha silenciosa ou leitura inconsistente.
  */
 export function getDB() {
   if (!db) throw new Error('Database not initialized. Call initDatabase() first.');
@@ -199,6 +206,14 @@ export async function deleteLog(id) {
   await getDB().runAsync('DELETE FROM expense_logs WHERE id = ?', id);
 }
 
+/**
+ * Converte uma linha relacional da tabela `expense_logs` para objeto de domínio JS.
+ *
+ * Estrutura de Dados: Objeto de transferência mapeado (`rowToLog`) e lista ordenada em `getAllLogs`.
+ * - Motivo da escolha: Desacopla os nomes de colunas SQL (`snake_case`) das propriedades
+ *   consumidas pelos componentes React (`camelCase`), mantendo leitura direta dos campos.
+ * - Papel da estrutura: Padroniza os registros persistidos consumidos por US01 e US03.
+ */
 function rowToLog(row) {
   return {
     id: row.id,

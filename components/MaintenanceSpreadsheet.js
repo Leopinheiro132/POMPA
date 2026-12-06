@@ -12,6 +12,18 @@ import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
 import { EXPENSE_TYPE_LABELS } from '../constants/types';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
+/**
+ * Componente de Planilha e Formulário de Abastecimentos/Lançamentos (US01 / UC01 — Caso de Uso Dependente).
+ *
+ * Estrutura de Dados:
+ * - Lista cronológica `logs` (array de objetos de lançamento ordenados por data decrescente),
+ *   estado controlado `form` (objeto de campos do modal) e dicionário `EXPENSE_TYPE_LABELS`.
+ * - Motivo da escolha: O array `logs` integra-se nativamente ao `FlatList` com virtualização
+ *   eficiente por `keyExtractor`, enquanto `form` agrupa os inputs em um único objeto de
+ *   estado para cálculo instantâneo (`liveKmPerLiter`, `livePricePerLiter`, `liveCostPerKm`).
+ * - Papel da estrutura: Mantém o histórico filtrável na tela e realiza a pré-computação em
+ *   tempo real antes de delegar a persistência no SQLite.
+ */
 export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [filterType, setFilterType] = useState('all');
@@ -60,15 +72,39 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
   const livePricePerLiter = litersNum > 0 && costNum > 0 ? (costNum / litersNum) : null;
   const liveCostPerKm = tripNum > 0 && costNum > 0 ? (costNum / tripNum) : null;
 
-  const handleSubmit = () => {
-    if (!form.odometerKm || !form.totalCost) {
-      Alert.alert('Erro', 'Preencha odômetro e custo total.');
+  /**
+   * Valida e submete o formulário de abastecimento ou lançamento (US01 / UC01).
+   *
+   * Tratamento de Exceções / Validação de Entrada:
+   * - Como a exceção é ativada: Disparada quando campos obrigatórios (`odometerKm`,
+   *   `totalCost`) estão vazios, contêm valores não numéricos (`NaN`), são menores ou
+   *   iguais a zero, ou quando litros informados em abastecimento são inválidos (`<= 0`).
+   * - Como é tratada: Interrompe a submissão antes de invocar `onAddLog`, exibe feedback
+   *   imediato ao motociclista via `Alert.alert` e preserva o formulário aberto para
+   *   correção, impedindo gravação de dados corrompidos no SQLite.
+   */
+  const handleSubmit = async () => {
+    const odoNum = parseFloat(form.odometerKm);
+    const totalNum = parseFloat(form.totalCost);
+
+    if (!form.odometerKm || !form.totalCost || Number.isNaN(odoNum) || Number.isNaN(totalNum) || odoNum <= 0 || totalNum <= 0) {
+      Alert.alert('Erro', 'Informe valores numéricos maiores que zero para odômetro e custo total.');
       return;
     }
 
     const liters = form.litersFuel ? parseFloat(form.litersFuel) : null;
+    if (form.type === 'gas' && form.litersFuel && (Number.isNaN(liters) || liters <= 0)) {
+      Alert.alert('Erro', 'A quantidade de litros abastecidos deve ser maior que zero.');
+      return;
+    }
+
     const trip = form.kmSinceLastRefill ? parseFloat(form.kmSinceLastRefill) : null;
-    const kml = liters && trip ? trip / liters : null;
+    if (trip !== null && (Number.isNaN(trip) || trip < 0)) {
+      Alert.alert('Erro', 'O trip parcial não pode ser negativo.');
+      return;
+    }
+
+    const kml = liters && trip && trip > 0 ? trip / liters : null;
 
     let desc = form.description;
     if (!desc && form.type === 'gas') {
@@ -77,10 +113,10 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
 
     const logData = {
       date: form.date,
-      odometerKm: parseFloat(form.odometerKm),
+      odometerKm: odoNum,
       type: form.type,
       description: desc || 'Lançamento',
-      totalCost: parseFloat(form.totalCost),
+      totalCost: totalNum,
       litersFuel: liters,
       litersOilBought: form.litersOilBought ? parseFloat(form.litersOilBought) : null,
       litersOilUsed: form.litersOilUsed ? parseFloat(form.litersOilUsed) : null,
@@ -88,9 +124,13 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
       calculatedKmPerLiter: kml,
     };
 
-    onAddLog(logData);
-    resetForm();
-    setModalVisible(false);
+    try {
+      await onAddLog(logData);
+      resetForm();
+      setModalVisible(false);
+    } catch (err) {
+      Alert.alert('Erro ao salvar', 'Não foi possível registrar o lançamento no banco local.');
+    }
   };
 
   const handleDelete = (id, description) => {
