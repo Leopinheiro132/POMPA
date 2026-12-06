@@ -3,15 +3,14 @@ import { ScrollView, View, Text, StyleSheet, Alert, Switch } from 'react-native'
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { Download, Upload, RotateCcw, Bell } from 'lucide-react-native';
+import { Download, Upload, RotateCcw } from 'lucide-react-native';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useConfig } from '../hooks/useConfig';
 import { exportAllData, importData } from '../services/database';
 import { scheduleAllNotifications, cancelAllNotifications } from '../services/notifications';
-import { formatCurrency } from '../utils/calculations';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
+import { COLORS, SPACING, FONT_SIZE, ICON } from '../constants/theme';
 
 export default function ConfiguracoesScreen() {
   const { config, updateConfig, resetConfig } = useConfig();
@@ -31,14 +30,14 @@ export default function ConfiguracoesScreen() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(fileUri, {
           mimeType: 'application/json',
-          dialogTitle: 'Exportar Backup',
+          dialogTitle: 'Exportar backup',
         });
       }
 
-      Alert.alert('✅ Exportado', 'Backup salvo com sucesso!');
+      Alert.alert('Backup exportado', 'Arquivo salvo com sucesso.');
     } catch (err) {
       console.error('Erro ao exportar:', err);
-      Alert.alert('❌ Erro', 'Não foi possível exportar os dados.');
+      Alert.alert('Erro', 'Não foi possível exportar os dados.');
     }
   };
 
@@ -55,8 +54,8 @@ export default function ConfiguracoesScreen() {
       const data = JSON.parse(jsonString);
 
       Alert.alert(
-        'Importar Backup',
-        'Isso irá substituir TODOS os dados atuais. Deseja continuar?',
+        'Importar backup',
+        'Isso substituirá todos os dados atuais. Deseja continuar?',
         [
           { text: 'Cancelar', style: 'cancel' },
           {
@@ -64,21 +63,21 @@ export default function ConfiguracoesScreen() {
             style: 'destructive',
             onPress: async () => {
               await importData(data);
-              Alert.alert('✅ Importado', 'Dados restaurados com sucesso! Reinicie o app.');
+              Alert.alert('Backup restaurado', 'Dados importados. Reinicie o aplicativo.');
             },
           },
         ]
       );
     } catch (err) {
       console.error('Erro ao importar:', err);
-      Alert.alert('❌ Erro', 'Arquivo inválido ou corrompido.');
+      Alert.alert('Erro', 'Arquivo inválido ou corrompido.');
     }
   };
 
   const handleReset = () => {
     Alert.alert(
-      'Restaurar Padrões',
-      'Deseja restaurar TODAS as configurações para os valores padrão da NS 200?',
+      'Restaurar padrões',
+      'Deseja restaurar todas as configurações para o padrão da NS 200?',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -86,7 +85,7 @@ export default function ConfiguracoesScreen() {
           style: 'destructive',
           onPress: async () => {
             await resetConfig();
-            Alert.alert('✅ Restaurado', 'Configurações restauradas para o padrão.');
+            Alert.alert('Padrões restaurados', 'Configurações redefinidas.');
           },
         },
       ]
@@ -97,10 +96,10 @@ export default function ConfiguracoesScreen() {
     setNotificationsEnabled(enabled);
     if (enabled) {
       await scheduleAllNotifications(config);
-      Alert.alert('🔔 Notificações', 'Notificações ativadas!');
+      Alert.alert('Notificações ativadas', 'Os avisos de manutenção estão ativos.');
     } else {
       await cancelAllNotifications();
-      Alert.alert('🔕 Notificações', 'Notificações desativadas.');
+      Alert.alert('Notificações desativadas', 'Os avisos foram cancelados.');
     }
   };
 
@@ -110,12 +109,11 @@ export default function ConfiguracoesScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Dados da Moto */}
       <Card>
-        <Text style={styles.sectionTitle}>🏍️ Dados da Moto</Text>
+        <Text style={styles.sectionTitle}>Dados da moto</Text>
 
         <Input
-          label="Nome da Moto"
+          label="Nome da moto"
           value={config.motoName}
           onChangeText={(v) => updateConfig({ motoName: v })}
         />
@@ -123,42 +121,48 @@ export default function ConfiguracoesScreen() {
         <View style={styles.row}>
           <View style={styles.halfWidth}>
             <Input
-              label="Preço Gasolina (R$/L)"
+              label="Gasolina"
               value={String(config.fuelPrice)}
               onChangeText={(v) => updateConfig({ fuelPrice: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
+              suffix="/L"
+              style={styles.noBottomMargin}
             />
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Consumo (km/L)"
+              label="Consumo médio"
               value={String(config.fuelEfficiency)}
               onChangeText={(v) => updateConfig({ fuelEfficiency: parseFloat(v) || 1 })}
               keyboardType="numeric"
+              suffix="km/L"
+              style={styles.noBottomMargin}
             />
           </View>
         </View>
       </Card>
 
-      {/* Preços de Peças */}
       <Card>
-        <Text style={styles.sectionTitle}>💰 Preços de Peças</Text>
+        <Text style={styles.sectionTitle}>Preços de peças e serviços</Text>
 
         <View style={styles.row}>
           <View style={styles.halfWidth}>
             <Input
-              label="Óleo (R$/L)"
+              label="Óleo (litro)"
               value={String(config.oilPricePerLiter)}
               onChangeText={(v) => updateConfig({ oilPricePerLiter: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Filtro de Óleo (R$)"
+              label="Filtro de óleo"
               value={String(config.oilFilterPrice)}
               onChangeText={(v) => updateConfig({ oilFilterPrice: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
         </View>
@@ -166,18 +170,20 @@ export default function ConfiguracoesScreen() {
         <View style={styles.row}>
           <View style={styles.halfWidth}>
             <Input
-              label="Pneu Traseiro (R$)"
+              label="Pneu traseiro"
               value={String(config.pneuTraseiroPrice)}
               onChangeText={(v) => updateConfig({ pneuTraseiroPrice: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Pneu Dianteiro (R$)"
+              label="Pneu dianteiro"
               value={String(config.pneuDianteiroPrice)}
               onChangeText={(v) => updateConfig({ pneuDianteiroPrice: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
         </View>
@@ -185,33 +191,36 @@ export default function ConfiguracoesScreen() {
         <View style={styles.row}>
           <View style={styles.halfWidth}>
             <Input
-              label="Pastilhas/Pinças (R$)"
+              label="Pastilhas e pinças"
               value={String(config.pastilhasPincasCost)}
               onChangeText={(v) => updateConfig({ pastilhasPincasCost: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Kit Relação (R$)"
+              label="Kit relação"
               value={String(config.relacaoCost)}
               onChangeText={(v) => updateConfig({ relacaoCost: parseFloat(v) || 0 })}
               keyboardType="numeric"
+              prefix="R$"
             />
           </View>
         </View>
 
         <Input
-          label="Revisão 5.000km (R$)"
+          label="Revisão periódica (5.000 km)"
           value={String(config.periodicRevisionAverageCost)}
           onChangeText={(v) => updateConfig({ periodicRevisionAverageCost: parseFloat(v) || 0 })}
           keyboardType="numeric"
+          prefix="R$"
+          style={styles.noBottomMargin}
         />
       </Card>
 
-      {/* Intervalos de Troca */}
       <Card>
-        <Text style={styles.sectionTitle}>🔄 Intervalos de Troca (km)</Text>
+        <Text style={styles.sectionTitle}>Intervalos de troca</Text>
 
         <View style={styles.row}>
           <View style={styles.halfWidth}>
@@ -225,7 +234,7 @@ export default function ConfiguracoesScreen() {
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Filtro de Óleo"
+              label="Filtro de óleo"
               value={String(config.oilFilterIntervalKm)}
               onChangeText={(v) => updateConfig({ oilFilterIntervalKm: parseFloat(v) || 5000 })}
               keyboardType="numeric"
@@ -237,7 +246,7 @@ export default function ConfiguracoesScreen() {
         <View style={styles.row}>
           <View style={styles.halfWidth}>
             <Input
-              label="Pneu Traseiro"
+              label="Pneu traseiro"
               value={String(config.pneuTraseiroLifespanKm)}
               onChangeText={(v) => updateConfig({ pneuTraseiroLifespanKm: parseFloat(v) || 12000 })}
               keyboardType="numeric"
@@ -246,7 +255,7 @@ export default function ConfiguracoesScreen() {
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Pneu Dianteiro"
+              label="Pneu dianteiro"
               value={String(config.pneuDianteiroLifespanKm)}
               onChangeText={(v) => updateConfig({ pneuDianteiroLifespanKm: parseFloat(v) || 18000 })}
               keyboardType="numeric"
@@ -263,81 +272,80 @@ export default function ConfiguracoesScreen() {
               onChangeText={(v) => updateConfig({ pastilhasLifespanKm: parseFloat(v) || 10000 })}
               keyboardType="numeric"
               suffix="km"
+              style={styles.noBottomMargin}
             />
           </View>
           <View style={styles.halfWidth}>
             <Input
-              label="Kit Relação"
+              label="Kit relação"
               value={String(config.relacaoLifespanKm)}
               onChangeText={(v) => updateConfig({ relacaoLifespanKm: parseFloat(v) || 15000 })}
               keyboardType="numeric"
               suffix="km"
+              style={styles.noBottomMargin}
             />
           </View>
         </View>
       </Card>
 
-      {/* Toggles */}
       <Card>
-        <Text style={styles.sectionTitle}>⚙️ Preferências</Text>
+        <Text style={styles.sectionTitle}>Preferências</Text>
 
         <View style={styles.toggleRow}>
           <View style={styles.toggleInfo}>
             <Text style={styles.toggleLabel}>Notificações</Text>
-            <Text style={styles.toggleDesc}>Avisos de troca, fim de mês, odômetro</Text>
+            <Text style={styles.toggleDesc}>Avisos de troca, fechamento mensal e odômetro</Text>
           </View>
           <Switch
             value={notificationsEnabled}
             onValueChange={handleToggleNotifications}
-            trackColor={{ false: COLORS.border, true: COLORS.amber }}
-            thumbColor={notificationsEnabled ? COLORS.amberLight : COLORS.textMuted}
+            trackColor={{ false: COLORS.bgElevated, true: COLORS.accent }}
+            thumbColor={COLORS.textPrimary}
           />
         </View>
 
-        <View style={styles.toggleRow}>
+        <View style={[styles.toggleRow, styles.toggleRowLast]}>
           <View style={styles.toggleInfo}>
-            <Text style={styles.toggleLabel}>Busca Automática de Preços</Text>
-            <Text style={styles.toggleDesc}>Buscar preços no Wi-Fi quando cache expirado</Text>
+            <Text style={styles.toggleLabel}>Busca automática de preços</Text>
+            <Text style={styles.toggleDesc}>Atualizar cotações no Wi-Fi quando o cache expirar</Text>
           </View>
           <Switch
             value={config.autoSearchPricesOnWifi}
             onValueChange={(v) => updateConfig({ autoSearchPricesOnWifi: v })}
-            trackColor={{ false: COLORS.border, true: COLORS.amber }}
-            thumbColor={config.autoSearchPricesOnWifi ? COLORS.amberLight : COLORS.textMuted}
+            trackColor={{ false: COLORS.bgElevated, true: COLORS.accent }}
+            thumbColor={COLORS.textPrimary}
           />
         </View>
       </Card>
 
-      {/* Backup */}
       <Card>
-        <Text style={styles.sectionTitle}>💾 Backup de Dados</Text>
+        <Text style={styles.sectionTitle}>Backup de dados</Text>
 
-        <Button
-          title="Exportar Backup (JSON)"
-          variant="primary"
-          size="lg"
-          icon={<Download size={16} color={COLORS.textDark} />}
-          onPress={handleExport}
-          style={styles.actionButton}
-        />
+        <View style={styles.actionsStack}>
+          <Button
+            title="Exportar backup (JSON)"
+            variant="primary"
+            size="lg"
+            icon={<Download size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textDark} />}
+            onPress={handleExport}
+          />
 
-        <Button
-          title="Importar Backup"
-          variant="outline"
-          size="lg"
-          icon={<Upload size={16} color={COLORS.amber} />}
-          onPress={handleImport}
-          style={styles.actionButton}
-        />
+          <Button
+            title="Importar backup"
+            variant="outline"
+            size="lg"
+            icon={<Upload size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textPrimary} />}
+            onPress={handleImport}
+          />
 
-        <Button
-          title="Restaurar Padrões"
-          variant="danger"
-          size="lg"
-          icon={<RotateCcw size={16} color="#fff" />}
-          onPress={handleReset}
-          style={styles.actionButton}
-        />
+          <Button
+            title="Restaurar padrões"
+            variant="danger"
+            size="lg"
+            icon={<RotateCcw size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.danger} />}
+            onPress={handleReset}
+          />
+        </View>
       </Card>
     </ScrollView>
   );
@@ -355,16 +363,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontSize: FONT_SIZE.md,
+    fontWeight: '500',
     marginBottom: SPACING.md,
   },
   row: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   halfWidth: {
     flex: 1,
+  },
+  noBottomMargin: {
+    marginBottom: 0,
   },
   toggleRow: {
     flexDirection: 'row',
@@ -372,7 +383,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: COLORS.borderSubtle,
+  },
+  toggleRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
   },
   toggleInfo: {
     flex: 1,
@@ -381,14 +396,14 @@ const styles = StyleSheet.create({
   toggleLabel: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   toggleDesc: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
     marginTop: 2,
   },
-  actionButton: {
-    marginBottom: SPACING.sm,
+  actionsStack: {
+    gap: SPACING.sm,
   },
 });

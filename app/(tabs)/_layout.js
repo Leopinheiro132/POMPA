@@ -2,17 +2,18 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LayoutDashboard, FileSpreadsheet, Droplets, Shield, ShoppingBag } from 'lucide-react-native';
-import { COLORS, FONT_SIZE } from '../../constants/theme';
+import { COLORS, FONT_SIZE, ICON, SPACING } from '../../constants/theme';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 8);
+  const bottomPadding = Math.max(insets.bottom, SPACING.sm);
 
   return (
     <Tabs
       screenOptions={{
+        animation: 'none',
         headerStyle: {
-          backgroundColor: COLORS.bgCard,
+          backgroundColor: COLORS.bg,
           borderBottomColor: COLORS.border,
           borderBottomWidth: 1,
           elevation: 0,
@@ -20,7 +21,7 @@ export default function TabsLayout() {
         },
         headerTintColor: COLORS.textPrimary,
         headerTitleStyle: {
-          fontWeight: '800',
+          fontWeight: '500',
           fontSize: FONT_SIZE.lg,
         },
         tabBarStyle: {
@@ -30,23 +31,23 @@ export default function TabsLayout() {
           elevation: 0,
           height: 52 + bottomPadding,
           paddingBottom: bottomPadding,
-          paddingTop: 6,
+          paddingTop: SPACING.xs,
         },
-        tabBarActiveTintColor: COLORS.primary,
+        tabBarActiveTintColor: COLORS.accent,
         tabBarInactiveTintColor: COLORS.textMuted,
         tabBarLabelStyle: {
-          fontSize: FONT_SIZE.xs,
-          fontWeight: '700',
+          fontSize: 11,
+          fontWeight: '500',
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
-          headerTitle: '🏍️ MotoExpert',
-          tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard size={size - 4} color={color} />
+          title: 'Painel',
+          headerTitle: 'POMPA',
+          tabBarIcon: ({ color }) => (
+            <LayoutDashboard size={ICON.size} strokeWidth={ICON.strokeWidth} color={color} />
           ),
         }}
       />
@@ -54,29 +55,29 @@ export default function TabsLayout() {
         name="lancamentos"
         options={{
           title: 'Lançamentos',
-          headerTitle: '📋 Lançamentos Financeiros',
-          tabBarIcon: ({ color, size }) => (
-            <FileSpreadsheet size={size - 4} color={color} />
+          headerTitle: 'Lançamentos',
+          tabBarIcon: ({ color }) => (
+            <FileSpreadsheet size={ICON.size} strokeWidth={ICON.strokeWidth} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="oleo-desgaste"
         options={{
-          title: 'Óleo',
-          headerTitle: '🛢️ Óleo & Saúde da Moto',
-          tabBarIcon: ({ color, size }) => (
-            <Droplets size={size - 4} color={color} />
+          title: 'Óleo e peças',
+          headerTitle: 'Óleo e desgaste',
+          tabBarIcon: ({ color }) => (
+            <Droplets size={ICON.size} strokeWidth={ICON.strokeWidth} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="imprevistos"
         options={{
-          title: 'Planejamento',
-          headerTitle: '🛡️ Planejamento & Fundo',
-          tabBarIcon: ({ color, size }) => (
-            <Shield size={size - 4} color={color} />
+          title: 'Reserva',
+          headerTitle: 'Reserva e eventuais',
+          tabBarIcon: ({ color }) => (
+            <Shield size={ICON.size} strokeWidth={ICON.strokeWidth} color={color} />
           ),
         }}
       />
@@ -84,9 +85,9 @@ export default function TabsLayout() {
         name="precos"
         options={{
           title: 'Mercado',
-          headerTitle: '🛍️ Mercado de Peças',
-          tabBarIcon: ({ color, size }) => (
-            <ShoppingBag size={size - 4} color={color} />
+          headerTitle: 'Cotações de peças',
+          tabBarIcon: ({ color }) => (
+            <ShoppingBag size={ICON.size} strokeWidth={ICON.strokeWidth} color={color} />
           ),
         }}
       />

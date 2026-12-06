@@ -1,9 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Inbox } from 'lucide-react-native';
-import { COLORS, SPACING, FONT_SIZE } from '../../constants/theme';
+import { COLORS, SPACING, FONT_SIZE, ICON } from '../../constants/theme';
 
-export function EmptyState({ icon = <Inbox size={36} color={COLORS.textMuted} />, title = 'Nenhum dado encontrado', description = 'Nenhum registro cadastrado no momento.' }) {
+export function EmptyState({
+  icon = <Inbox size={24} strokeWidth={ICON.strokeWidth} color={COLORS.textMuted} />,
+  title = 'Nenhum registro encontrado',
+  description = 'Adicione um novo item para começar.',
+}) {
   return (
     <View style={styles.container}>
       <View style={styles.iconBox}>{icon}</View>
@@ -21,18 +25,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   iconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: SPACING.md,
   },
   title: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '700',
-    marginBottom: 4,
+    fontWeight: '500',
+    marginBottom: SPACING.xs,
     textAlign: 'center',
   },
   description: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
     textAlign: 'center',
+    lineHeight: 18,
   },
 });

@@ -1,53 +1,66 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus } from 'lucide-react-native';
-import { COLORS, SHADOWS, BORDER_RADIUS, SPACING } from '../../constants/theme';
+import { PressableScale } from './PressableScale';
+import { COLORS, SHADOWS, BORDER_RADIUS, SPACING, FONT_SIZE, ICON } from '../../constants/theme';
 
-export function FloatingActionButton({ onPress, label, icon = <Plus size={22} color="#ffffff" /> }) {
+export function FloatingActionButton({
+  onPress,
+  label,
+  icon = <Plus size={ICON.size} strokeWidth={1.75} color={COLORS.textDark} />,
+}) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <TouchableOpacity
-      style={[styles.fab, label ? styles.fabExtended : styles.fabCircular]}
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      <View style={styles.contentRow}>
-        {icon}
-        {label ? <Text style={styles.fabLabel}>{label}</Text> : null}
-      </View>
-    </TouchableOpacity>
+    <View style={[styles.wrapper, { bottom: Math.max(insets.bottom, SPACING.md) + SPACING.sm }]} pointerEvents="box-none">
+      <PressableScale
+        onPress={onPress}
+        hitSlop={6}
+        style={[styles.fab, label ? styles.fabExtended : styles.fabCircular]}
+      >
+        <View style={styles.contentRow}>
+          {icon}
+          {label ? <Text style={styles.fabLabel}>{label}</Text> : null}
+        </View>
+      </PressableScale>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fab: {
+  wrapper: {
     position: 'absolute',
-    bottom: 80,
-    right: 20,
-    backgroundColor: COLORS.primary,
+    right: SPACING.lg,
+    zIndex: 999,
+  },
+  fab: {
+    backgroundColor: COLORS.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 999,
-    ...SHADOWS.glow,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    ...SHADOWS.floating,
   },
   fabCircular: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: BORDER_RADIUS.md,
   },
   fabExtended: {
-    paddingHorizontal: SPACING.xl,
-    paddingVertical: SPACING.md,
-    borderRadius: BORDER_RADIUS.full,
+    minHeight: 44,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
   },
   contentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
+    gap: SPACING.sm,
   },
   fabLabel: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    color: COLORS.textDark,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
   },
 });

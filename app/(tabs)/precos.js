@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { ScrollView, View, Text, StyleSheet, Alert, Linking } from 'react-native';
+import { ScrollView, View, Text, StyleSheet, Alert } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
-import { RefreshCw, Wifi, WifiOff } from 'lucide-react-native';
+import { RefreshCw } from 'lucide-react-native';
 import { Button } from '../../components/ui/Button';
 import { PriceCard } from '../../components/ui/PriceCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useConfig } from '../../hooks/useConfig';
 import { getPriceWatchItems, getCachedPricesAll, savePrices, clearExpiredPrices } from '../../services/database';
 import { searchMercadoLivre } from '../../services/priceScraper';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../../constants/theme';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../../constants/theme';
 
 export default function PrecosScreen() {
   const { config } = useConfig();
@@ -54,8 +54,8 @@ export default function PrecosScreen() {
   const handleSearchAll = async () => {
     if (!isWifi) {
       Alert.alert(
-        '📱 Dados Móveis',
-        'Você está usando dados móveis. A busca de preços vai consumir ~50KB. Deseja continuar?',
+        'Dados móveis',
+        'Você está em dados móveis. A busca de cotações consome cerca de 50 KB. Deseja continuar?',
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Continuar', onPress: () => doSearch() },
@@ -79,13 +79,13 @@ export default function PrecosScreen() {
       }
       await loadData();
       if (updatedCount > 0) {
-        Alert.alert('✅ Sucesso', 'Preços do Mercado Livre atualizados com sucesso!');
+        Alert.alert('Cotações atualizadas', 'Os preços do Mercado Livre foram atualizados.');
       } else {
-        Alert.alert('ℹ️ Informação', 'Cotações carregadas.');
+        Alert.alert('Cotações carregadas', 'Nenhuma nova oferta encontrada no momento.');
       }
     } catch (err) {
       console.error('Erro na busca de preços:', err);
-      Alert.alert('❌ Erro', 'Ocorreu um erro ao buscar os preços.');
+      Alert.alert('Erro', 'Não foi possível buscar as cotações.');
     } finally {
       setLoading(false);
     }
@@ -97,48 +97,47 @@ export default function PrecosScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Network Status Badge */}
-      <View style={[styles.networkBadge, { backgroundColor: isWifi ? COLORS.secondaryBg : COLORS.redBg }]}>
-        {isWifi ? (
-          <Wifi size={14} color={COLORS.secondary} />
-        ) : (
-          <WifiOff size={14} color={COLORS.red} />
-        )}
-        <Text style={[styles.networkText, { color: isWifi ? COLORS.secondary : COLORS.red }]}>
-          {isWifi ? 'Wi-Fi Conectado — Cotações automáticas' : 'Dados Móveis — Busca sob demanda'}
+      <View style={styles.statusRow}>
+        <View style={[styles.statusDot, { backgroundColor: isWifi ? COLORS.success : COLORS.textMuted }]} />
+        <Text style={styles.statusText}>
+          {isWifi ? 'Conectado ao Wi-Fi' : 'Dados móveis · busca manual'}
         </Text>
+        {lastFetch ? (
+          <Text style={[styles.lastFetchText, TABULAR_NUMS]}>
+            {new Date(lastFetch).toLocaleDateString('pt-BR')}
+          </Text>
+        ) : null}
       </View>
 
-      {/* Botão de Atualizar Preços */}
       <Button
-        title={loading ? 'Buscando Cotações...' : 'Atualizar Cotações no ML'}
+        title={loading ? 'Buscando cotações...' : 'Atualizar cotações'}
         variant="primary"
         size="lg"
         loading={loading}
-        icon={<RefreshCw size={16} color="#ffffff" />}
+        icon={<RefreshCw size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textDark} />}
         onPress={handleSearchAll}
         style={styles.searchButton}
       />
 
-      {lastFetch && (
-        <Text style={styles.lastFetchText}>
-          Última sincronização: {new Date(lastFetch).toLocaleDateString('pt-BR')}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          Mercado Livre · {config?.motoName || 'Bajaj NS 200'}
         </Text>
-      )}
-
-      {/* Lista de Cotações */}
-      <Text style={styles.sectionTitle}>🛍️ Mercado Livre — Bajaj NS 200 ({prices.length} Cotações)</Text>
+        <Text style={[styles.sectionCount, TABULAR_NUMS]}>
+          {prices.length} {prices.length === 1 ? 'item' : 'itens'}
+        </Text>
+      </View>
 
       {prices.map((item, index) => (
         <PriceCard key={item.id || index} item={item} onRefresh={doSearch} />
       ))}
 
-      {prices.length === 0 && !loading && (
+      {prices.length === 0 && !loading ? (
         <EmptyState
           title="Nenhuma cotação carregada"
-          description='Toque em "Atualizar Cotações no ML" para carregar ofertas.'
+          description='Toque em "Atualizar cotações" para consultar ofertas de peças.'
         />
-      )}
+      ) : null}
     </ScrollView>
   );
 }
@@ -152,32 +151,42 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     paddingBottom: SPACING.xxxl * 2,
   },
-  networkBadge: {
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    padding: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-    alignSelf: 'flex-start',
     marginBottom: SPACING.md,
   },
-  networkText: {
-    fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: BORDER_RADIUS.full,
   },
-  searchButton: {
-    marginBottom: SPACING.xs,
+  statusText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    flex: 1,
   },
   lastFetchText: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
-    textAlign: 'center',
-    marginBottom: SPACING.lg,
+  },
+  searchButton: {
+    marginBottom: SPACING.xl,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: SPACING.md,
   },
   sectionTitle: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '800',
-    marginBottom: SPACING.md,
+    fontWeight: '500',
+  },
+  sectionCount: {
+    color: COLORS.textMuted,
+    fontSize: FONT_SIZE.xs,
   },
 });

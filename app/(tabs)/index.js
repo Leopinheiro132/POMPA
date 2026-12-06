@@ -1,7 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { ScrollView, StyleSheet, RefreshControl, TouchableOpacity, Text, View, Alert } from 'react-native';
+import { ScrollView, StyleSheet, RefreshControl, View, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Settings, Gauge, Wrench } from 'lucide-react-native';
 import { ExecutiveHeaderWidget } from '../../components/ExecutiveHeaderWidget';
 import { KPICards } from '../../components/KPICards';
 import { RouteCalculator } from '../../components/RouteCalculator';
@@ -13,7 +12,7 @@ import { WearHealthGrid } from '../../components/WearHealthGrid';
 import { useConfig } from '../../hooks/useConfig';
 import { useLogs } from '../../hooks/useLogs';
 import { calculateBreakdown } from '../../utils/calculations';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 
 /**
  * Tela Principal — Dashboard de Indicadores (US03 / UC03 — Caso de Uso Independente).
@@ -37,7 +36,7 @@ import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../../constants/theme
  */
 export default function DashboardScreen() {
   const { config, loading: configLoading, updateConfig, updateRoutes, reloadConfig } = useConfig();
-  const { logs, addLog, reloadLogs } = useLogs();
+  const { addLog, reloadLogs } = useLogs();
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
 
@@ -56,7 +55,7 @@ export default function DashboardScreen() {
       await reloadConfig();
       await reloadLogs();
     } catch (err) {
-      Alert.alert('Erro ao atualizar', 'Não foi possível recarregar os dados do Dashboard.');
+      Alert.alert('Erro ao atualizar', 'Não foi possível recarregar os dados do painel.');
     } finally {
       setRefreshing(false);
     }
@@ -105,12 +104,11 @@ export default function DashboardScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={COLORS.amber}
-          colors={[COLORS.amber]}
+          tintColor={COLORS.accent}
+          colors={[COLORS.accent]}
         />
       }
     >
-      {/* Executive Rider Header & Hero Card TCO */}
       <ExecutiveHeaderWidget
         config={config}
         breakdown={breakdown}
@@ -118,30 +116,24 @@ export default function DashboardScreen() {
         onOpenSettings={() => router.push('/configuracoes')}
       />
 
-      {/* KPI Cards */}
       <KPICards config={config} breakdown={breakdown} />
 
-      {/* Route Calculator */}
       <RouteCalculator
         config={config}
         breakdown={breakdown}
         onChangeRoutes={updateRoutes}
       />
 
-      {/* Trip Calculator */}
-      <TripCalculatorCard config={config} />
-
-      {/* Riding Style Simulator */}
-      <RidingStyleSimulatorCard config={config} breakdown={breakdown} />
-
-      {/* Financial Charts & Cost Distribution */}
       <FinancialCharts
         config={config}
         breakdown={breakdown}
       />
 
-      {/* Revision Schedule */}
-      <View style={styles.section}>
+      <TripCalculatorCard config={config} />
+
+      <RidingStyleSimulatorCard config={config} breakdown={breakdown} />
+
+      <View>
         <RevisionScheduleCard
           config={config}
           breakdown={breakdown}
@@ -149,8 +141,7 @@ export default function DashboardScreen() {
         />
       </View>
 
-      {/* Wear Health */}
-      <View style={styles.section}>
+      <View>
         <WearHealthGrid
           config={config}
           breakdown={breakdown}
@@ -168,31 +159,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.lg,
+    gap: SPACING.lg,
     paddingBottom: SPACING.xxxl * 2,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: SPACING.sm,
-    marginBottom: SPACING.lg,
-  },
-  quickActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: COLORS.bgCard,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  quickActionText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: '600',
-  },
-  section: {
-    marginTop: SPACING.lg,
   },
 });

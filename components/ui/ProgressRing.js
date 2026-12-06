@@ -1,102 +1,51 @@
-import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
-import SvgChart, { SVGRenderer } from '@wuba/react-native-echarts/svgChart';
-import * as echarts from 'echarts/core';
-import { GaugeChart } from 'echarts/charts';
-import { COLORS, FONT_SIZE } from '../../constants/theme';
-
-echarts.use([SVGRenderer, GaugeChart]);
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { COLORS, FONT_SIZE, TABULAR_NUMS } from '../../constants/theme';
 
 export function ProgressRing({
   size = 84,
-  strokeWidth = 7,
+  strokeWidth = 6,
   progress = 75,
-  color = COLORS.primary,
-  label = 'VIDA',
+  color = COLORS.accent,
+  label = 'Vida útil',
   valueText,
 }) {
-  const chartRef = useRef(null);
-  const chartInstance = useRef(null);
-
-  const displayValue = valueText !== undefined ? valueText : `${Math.round(progress)}%`;
-
-  useEffect(() => {
-    if (!chartRef.current) return;
-
-    const option = {
-      backgroundColor: 'transparent',
-      animation: true,
-      animationDuration: 700,
-      series: [
-        {
-          type: 'gauge',
-          startAngle: 90,
-          endAngle: -270,
-          radius: '88%',
-          center: ['50%', '50%'],
-          clockwise: true,
-          pointer: { show: false },
-          progress: {
-            show: true,
-            overlap: false,
-            roundCap: true,
-            width: strokeWidth,
-            itemStyle: { color },
-          },
-          axisLine: {
-            lineStyle: {
-              width: strokeWidth,
-              color: [[1, COLORS.border]],
-            },
-          },
-          splitLine: { show: false },
-          axisTick: { show: false },
-          axisLabel: { show: false },
-          title: {
-            show: true,
-            offsetCenter: [0, '30%'],
-            fontSize: 8,
-            fontWeight: '800',
-            color: COLORS.textMuted,
-            letterSpacing: 0.8,
-          },
-          detail: {
-            width: size * 0.6,
-            height: 'auto',
-            fontSize: FONT_SIZE.sm,
-            fontWeight: '800',
-            color: COLORS.textPrimary,
-            offsetCenter: [0, '-10%'],
-            formatter: () => displayValue,
-          },
-          data: [
-            {
-              value: progress,
-              name: label || '',
-            },
-          ],
-        },
-      ],
-    };
-
-    if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, 'dark', {
-        renderer: 'svg',
-        width: size,
-        height: size,
-      });
-    }
-    chartInstance.current.setOption(option);
-
-    return () => {
-      chartInstance.current?.dispose();
-      chartInstance.current = null;
-    };
-  }, [size, strokeWidth, progress, color, label, displayValue]);
+  const clamped = Math.min(100, Math.max(0, Number(progress) || 0));
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+  const displayValue = valueText !== undefined ? valueText : `${Math.round(clamped)}%`;
 
   return (
     <View style={[styles.container, { width: size, height: size }]}>
-      <SvgChart ref={chartRef} useRNGH style={{ width: size, height: size }} />
+      <Svg width={size} height={size}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={COLORS.bgElevated}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          fill="none"
+          rotation="-90"
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      <View style={styles.center}>
+        <Text style={[styles.value, TABULAR_NUMS]}>{displayValue}</Text>
+        {label ? <Text style={styles.label}>{label}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -106,5 +55,20 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  center: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  value: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
+  },
+  label: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '400',
   },
 });

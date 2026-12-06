@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, Alert } from 'react-native';
-import { Edit2, Droplets, Plus, Minus, Check, X, Info, Sparkles } from 'lucide-react-native';
+import { View, Text, StyleSheet, Modal, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Edit2, X } from 'lucide-react-native';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
+import { PressableScale } from './ui/PressableScale';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../constants/theme';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
 export function OilInventoryCard({ config, breakdown, onChangeConfig }) {
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [stockInput, setStockInput] = useState('');
 
@@ -17,24 +20,18 @@ export function OilInventoryCard({ config, breakdown, onChangeConfig }) {
   const lastOilFilterKm = config.lastChangedKmMap?.oil_filter || 0;
   const currentKm = config.currentOdometer;
 
-  // Próxima troca de óleo
   const nextOilChangeKm = lastOilChangeKm + config.oilChangeIntervalKm;
   const kmToOilChange = Math.max(0, nextOilChangeKm - currentKm);
 
-  // Próxima troca de filtro
   const nextFilterChangeKm = lastOilFilterKm + config.oilFilterIntervalKm;
-
-  // A próxima troca de óleo inclui filtro?
   const nextOilChangeWithFilter = nextOilChangeKm >= nextFilterChangeKm;
 
-  // Litros necessários na próxima troca
   const litersNeeded = nextOilChangeWithFilter
     ? config.oilCapacityWithFilter
     : config.oilCapacityNoFilter;
 
-  // Precisa comprar?
   const litersToFill = Math.max(0, litersNeeded - config.garageOilStockLiters);
-  const bottlesToBuy = Math.ceil(litersToFill); // Vende de 1 em 1L
+  const bottlesToBuy = Math.ceil(litersToFill);
   const leftoverAfterChange = config.garageOilStockLiters + bottlesToBuy - litersNeeded;
 
   const handleOpenEditModal = () => {
@@ -44,8 +41,8 @@ export function OilInventoryCard({ config, breakdown, onChangeConfig }) {
 
   const handleSaveStock = (newStockValue) => {
     const val = parseFloat(newStockValue);
-    if (isNaN(val) || val < 0) {
-      Alert.alert('Erro', 'Digite uma quantidade de litros válida.');
+    if (Number.isNaN(val) || val < 0) {
+      Alert.alert('Valor inválido', 'Digite uma quantidade em litros igual ou maior que zero.');
       return;
     }
 
@@ -64,88 +61,102 @@ export function OilInventoryCard({ config, breakdown, onChangeConfig }) {
   return (
     <Card>
       <View style={styles.headerRow}>
-        <View>
-          <Text style={styles.title}>🛢️ Gestão de Óleo na Garagem</Text>
-          <Text style={styles.subtitle}>Motul 20W50 Semi-Sintético • {formatCurrency(config.oilPricePerLiter)}/L</Text>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>Estoque de óleo na garagem</Text>
+          <Text style={[styles.subtitle, TABULAR_NUMS]}>
+            Motul 20W50 semissintético · {formatCurrency(config.oilPricePerLiter)}/L
+          </Text>
         </View>
-        <TouchableOpacity style={styles.editBtn} onPress={handleOpenEditModal}>
-          <Edit2 size={14} color={COLORS.amber} />
-          <Text style={styles.editBtnText}>Editar Sobra</Text>
-        </TouchableOpacity>
+        <PressableScale style={styles.editBtn} onPress={handleOpenEditModal} hitSlop={6}>
+          <View style={styles.editBtnInner}>
+            <Edit2 size={14} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
+            <Text style={styles.editBtnText}>Ajustar</Text>
+          </View>
+        </PressableScale>
       </View>
 
-      {/* Estoque atual */}
       <View style={styles.stockRow}>
         <View style={styles.stockItem}>
-          <Text style={styles.stockLabel}>Sobra na Garagem</Text>
-          <Text style={[styles.stockValue, { color: COLORS.emerald }]}>
+          <Text style={styles.stockLabel}>Sobra atual</Text>
+          <Text style={[styles.stockValue, TABULAR_NUMS, { color: COLORS.success }]}>
             {formatNumber(config.garageOilStockLiters, 1)} L
           </Text>
         </View>
         <View style={styles.stockItem}>
-          <Text style={styles.stockLabel}>Próx. Troca em</Text>
-          <Text style={[styles.stockValue, { color: kmToOilChange < 500 ? COLORS.red : COLORS.amber }]}>
+          <Text style={styles.stockLabel}>Próx. troca</Text>
+          <Text
+            style={[
+              styles.stockValue,
+              TABULAR_NUMS,
+              { color: kmToOilChange < 500 ? COLORS.danger : COLORS.accent },
+            ]}
+          >
             {formatNumber(kmToOilChange, 0)} km
           </Text>
         </View>
         <View style={styles.stockItem}>
-          <Text style={styles.stockLabel}>Com Filtro?</Text>
-          <Text style={[styles.stockValue, { color: nextOilChangeWithFilter ? COLORS.blue : COLORS.textMuted }]}>
+          <Text style={styles.stockLabel}>Filtro incluso</Text>
+          <Text style={styles.stockValue}>
             {nextOilChangeWithFilter ? 'Sim' : 'Não'}
           </Text>
         </View>
       </View>
 
-      {/* Destaque de Economia com a Sobra */}
-      {config.garageOilStockLiters > 0 && (
+      {config.garageOilStockLiters > 0 ? (
         <View style={styles.savingsBanner}>
-          <Sparkles size={16} color={COLORS.emerald} />
           <Text style={styles.savingsText}>
-            Você tem <Text style={{ fontWeight: '800', color: COLORS.emerald }}>{formatNumber(config.garageOilStockLiters, 1)} L</Text> guardados.
-            {bottlesToBuy === 1 ? ' Comprará apenas 1 frasco na próxima troca!' : bottlesToBuy === 0 ? ' Não precisará comprar nenhum frasco na próxima troca!' : ''}
+            {bottlesToBuy === 0
+              ? 'O estoque atual cobre integralmente a próxima troca'
+              : `Com ${formatNumber(config.garageOilStockLiters, 1)} L guardados, você precisará comprar apenas ${bottlesToBuy} frasco de 1 L`}
           </Text>
         </View>
-      )}
+      ) : null}
 
-      {/* Detalhes da próxima troca */}
       <View style={styles.nextChange}>
-        <Text style={styles.nextTitle}>Próxima Troca ({formatNumber(nextOilChangeKm, 0)} km)</Text>
+        <Text style={[styles.nextTitle, TABULAR_NUMS]}>
+          Próxima troca ({formatNumber(nextOilChangeKm, 0)} km)
+        </Text>
 
         <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Capacidade da moto</Text>
-          <Text style={styles.detailValue}>{formatNumber(litersNeeded, 1)} L ({nextOilChangeWithFilter ? 'com filtro' : 'sem filtro'})</Text>
-        </View>
-
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Sobra disponível na garagem</Text>
-          <Text style={[styles.detailValue, { color: COLORS.emerald }]}>{formatNumber(config.garageOilStockLiters, 1)} L</Text>
-        </View>
-
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Frascos de 1L a comprar</Text>
-          <Text style={[styles.detailValue, { color: bottlesToBuy > 0 ? COLORS.amber : COLORS.emerald }]}>
-            {bottlesToBuy > 0 ? `${bottlesToBuy} L (${formatCurrency(bottlesToBuy * config.oilPricePerLiter)})` : '0 L (Economia total!)'}
+          <Text style={styles.detailLabel}>Capacidade necessária</Text>
+          <Text style={[styles.detailValue, TABULAR_NUMS]}>
+            {formatNumber(litersNeeded, 1)} L ({nextOilChangeWithFilter ? 'com filtro' : 'sem filtro'})
           </Text>
         </View>
 
-        {nextOilChangeWithFilter && (
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Sobra disponível</Text>
+          <Text style={[styles.detailValue, TABULAR_NUMS, { color: COLORS.success }]}>
+            {formatNumber(config.garageOilStockLiters, 1)} L
+          </Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Frascos de 1 L a comprar</Text>
+          <Text style={[styles.detailValue, TABULAR_NUMS]}>
+            {bottlesToBuy > 0
+              ? `${bottlesToBuy} L (${formatCurrency(bottlesToBuy * config.oilPricePerLiter)})`
+              : '0 L'}
+          </Text>
+        </View>
+
+        {nextOilChangeWithFilter ? (
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>+ Filtro de Óleo</Text>
-            <Text style={[styles.detailValue, { color: COLORS.blue }]}>
+            <Text style={styles.detailLabel}>Filtro de óleo</Text>
+            <Text style={[styles.detailValue, TABULAR_NUMS]}>
               {formatCurrency(config.oilFilterPrice)}
             </Text>
           </View>
-        )}
+        ) : null}
 
         <View style={[styles.detailRow, styles.detailTotal]}>
-          <Text style={styles.detailTotalLabel}>Nova sobra após essa troca</Text>
-          <Text style={[styles.detailTotalValue, { color: COLORS.emeraldLight }]}>
+          <Text style={styles.detailTotalLabel}>Nova sobra após a troca</Text>
+          <Text style={[styles.detailTotalValue, TABULAR_NUMS]}>
             {formatNumber(leftoverAfterChange, 1)} L
           </Text>
         </View>
       </View>
 
-      {/* Modal de Ajuste de Estoque de Sobra de Óleo */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -153,59 +164,60 @@ export function OilInventoryCard({ config, breakdown, onChangeConfig }) {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.md }]}>
             <View style={styles.modalHeader}>
-              <View>
-                <Text style={styles.modalTitle}>Sobra de Óleo na Garagem</Text>
-                <Text style={{ color: COLORS.textMuted, fontSize: FONT_SIZE.xs }}>
-                  Ajuste a quantidade guardada de trocas anteriores
+              <View style={styles.modalTitleBox}>
+                <Text style={styles.modalTitle}>Sobra de óleo na garagem</Text>
+                <Text style={styles.modalSubtitle}>
+                  Ajuste o volume restante de trocas anteriores
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <X size={20} color={COLORS.textSecondary} />
-              </TouchableOpacity>
+              <PressableScale onPress={() => setModalVisible(false)} style={styles.closeBtn}>
+                <X size={ICON.size} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
+              </PressableScale>
             </View>
 
-            <View style={styles.modalBody}>
-              <Input
-                label="Quantidade em Estoque (Litros)"
-                value={stockInput}
-                onChangeText={setStockInput}
-                keyboardType="numeric"
-                placeholder="Ex: 0.8"
-                suffix="L"
+            <Input
+              label="Quantidade em estoque"
+              value={stockInput}
+              onChangeText={setStockInput}
+              keyboardType="numeric"
+              placeholder="0.8"
+              suffix="L"
+            />
+
+            <Text style={styles.quickLabel}>Ajuste rápido</Text>
+            <View style={styles.quickButtonsRow}>
+              <PressableScale style={styles.quickBtn} onPress={() => handleQuickAdd(0.2)}>
+                <Text style={[styles.quickBtnText, TABULAR_NUMS]}>+ 0,2 L</Text>
+              </PressableScale>
+              <PressableScale style={styles.quickBtn} onPress={() => handleQuickAdd(0.4)}>
+                <Text style={[styles.quickBtnText, TABULAR_NUMS]}>+ 0,4 L</Text>
+              </PressableScale>
+              <PressableScale style={styles.quickBtn} onPress={() => handleQuickAdd(0.8)}>
+                <Text style={[styles.quickBtnText, TABULAR_NUMS]}>+ 0,8 L</Text>
+              </PressableScale>
+              <PressableScale
+                style={[styles.quickBtn, styles.quickBtnDanger]}
+                onPress={() => setStockInput('0')}
+              >
+                <Text style={[styles.quickBtnText, { color: COLORS.danger }]}>Zerar</Text>
+              </PressableScale>
+            </View>
+
+            <View style={styles.modalActions}>
+              <Button
+                title="Cancelar"
+                variant="secondary"
+                onPress={() => setModalVisible(false)}
+                style={styles.modalBtn}
               />
-
-              <Text style={styles.quickLabel}>Ajuste Rápido:</Text>
-              <View style={styles.quickButtonsRow}>
-                <TouchableOpacity style={styles.quickBtn} onPress={() => handleQuickAdd(0.2)}>
-                  <Text style={styles.quickBtnText}>+ 0.2 L</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.quickBtn} onPress={() => handleQuickAdd(0.4)}>
-                  <Text style={styles.quickBtnText}>+ 0.4 L</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.quickBtn} onPress={() => handleQuickAdd(0.8)}>
-                  <Text style={styles.quickBtnText}>+ 0.8 L</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.quickBtn, { borderColor: COLORS.red }]} onPress={() => setStockInput('0')}>
-                  <Text style={[styles.quickBtnText, { color: COLORS.red }]}>Zerar</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.modalActions}>
-                <Button
-                  title="Cancelar"
-                  variant="ghost"
-                  onPress={() => setModalVisible(false)}
-                  style={{ flex: 1, marginRight: SPACING.sm }}
-                />
-                <Button
-                  title="Salvar Estoque"
-                  variant="primary"
-                  onPress={() => handleSaveStock(stockInput)}
-                  style={{ flex: 1 }}
-                />
-              </View>
+              <Button
+                title="Salvar estoque"
+                variant="primary"
+                onPress={() => handleSaveStock(stockInput)}
+                style={styles.modalBtn}
+              />
             </View>
           </View>
         </View>
@@ -220,11 +232,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: SPACING.md,
+    gap: SPACING.sm,
+  },
+  headerText: {
+    flex: 1,
   },
   title: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   subtitle: {
     color: COLORS.textMuted,
@@ -232,71 +248,74 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   editBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.amberBg,
+    minHeight: 32,
+    backgroundColor: COLORS.bgElevated,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
+    paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
-    borderColor: COLORS.amber + '40',
+    borderColor: COLORS.border,
+    justifyContent: 'center',
+  },
+  editBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   editBtnText: {
-    color: COLORS.amber,
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   stockRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     marginBottom: SPACING.md,
-    backgroundColor: COLORS.bg,
-    paddingVertical: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.bgInput,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderSubtle,
+    gap: SPACING.sm,
   },
   stockItem: {
-    alignItems: 'center',
+    flex: 1,
   },
   stockLabel: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   stockValue: {
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontWeight: '500',
     marginTop: 2,
   },
   savingsBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: COLORS.emeraldBg || 'rgba(16,185,129,0.1)',
+    backgroundColor: COLORS.bgInput,
     padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.sm,
     marginBottom: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.emerald + '40',
+    borderColor: COLORS.borderSubtle,
   },
   savingsText: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    flex: 1,
+    lineHeight: 18,
   },
   nextChange: {
-    backgroundColor: COLORS.bg,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.bgInput,
+    borderRadius: BORDER_RADIUS.sm,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderSubtle,
   },
   nextTitle: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.md,
-    fontWeight: '700',
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '500',
     marginBottom: SPACING.sm,
   },
   detailRow: {
@@ -312,7 +331,7 @@ const styles = StyleSheet.create({
   detailValue: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   detailTotal: {
     borderTopWidth: 1,
@@ -323,67 +342,87 @@ const styles = StyleSheet.create({
   detailTotalLabel: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.sm,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   detailTotalValue: {
+    color: COLORS.success,
     fontSize: FONT_SIZE.sm,
-    fontWeight: '800',
+    fontWeight: '500',
   },
-  // Modal
   modalOverlay: {
     flex: 1,
-    backgroundColor: COLORS.bgModal || 'rgba(0,0,0,0.7)',
+    backgroundColor: COLORS.bgModal,
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.bgCard || '#0f172a',
-    borderTopLeftRadius: BORDER_RADIUS.xl,
-    borderTopRightRadius: BORDER_RADIUS.xl,
+    backgroundColor: COLORS.bgCard,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderTopRightRadius: BORDER_RADIUS.lg,
     padding: SPACING.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderTopWidth: 1,
+    borderColor: COLORS.borderStrong,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitleBox: {
+    flex: 1,
   },
   modalTitle: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.xl,
-    fontWeight: '800',
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '500',
   },
-  modalBody: {
-    gap: SPACING.sm,
+  modalSubtitle: {
+    color: COLORS.textMuted,
+    fontSize: FONT_SIZE.xs,
+    marginTop: 2,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quickLabel: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
-    marginTop: SPACING.xs,
+    fontWeight: '500',
+    marginBottom: SPACING.sm,
   },
   quickButtonsRow: {
     flexDirection: 'row',
-    gap: SPACING.xs,
-    marginBottom: SPACING.md,
+    gap: SPACING.sm,
+    marginBottom: SPACING.lg,
   },
   quickBtn: {
     flex: 1,
-    paddingVertical: SPACING.xs + 2,
+    minHeight: 36,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.bg,
+    backgroundColor: COLORS.bgInput,
+  },
+  quickBtnDanger: {
+    borderColor: 'rgba(217, 83, 79, 0.35)',
   },
   quickBtnText: {
-    color: COLORS.amber,
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   modalActions: {
     flexDirection: 'row',
-    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+  modalBtn: {
+    flex: 1,
   },
 });

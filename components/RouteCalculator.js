@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Fuel } from 'lucide-react-native';
 import { Input } from './ui/Input';
 import { Card } from './ui/Card';
-import { COLORS, SPACING, FONT_SIZE } from '../constants/theme';
+import { COLORS, SPACING, FONT_SIZE, ICON, TABULAR_NUMS } from '../constants/theme';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
 const DAYS = [
@@ -20,8 +21,8 @@ export function RouteCalculator({ config, breakdown, onChangeRoutes }) {
 
   return (
     <Card>
-      <Text style={styles.title}>🛣️ Rotas Diárias</Text>
-      <Text style={styles.subtitle}>Configure os km de cada dia da semana</Text>
+      <Text style={styles.title}>Rotas da semana</Text>
+      <Text style={styles.subtitle}>Quilometragem média percorrida por dia</Text>
 
       <View style={styles.daysGrid}>
         {DAYS.map((day) => (
@@ -40,7 +41,7 @@ export function RouteCalculator({ config, breakdown, onChangeRoutes }) {
         ))}
         <View style={styles.dayItem}>
           <Input
-            label="Km Extra/Semana"
+            label="Extra semanal"
             value={String(config.routes.extraWeeklyKm || 0)}
             onChangeText={(v) => {
               const num = parseFloat(v) || 0;
@@ -55,21 +56,28 @@ export function RouteCalculator({ config, breakdown, onChangeRoutes }) {
       <View style={styles.summaryRow}>
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>Semanal</Text>
-          <Text style={styles.summaryValue}>{formatNumber(breakdown.weeklyKm, 0)} km</Text>
+          <Text style={[styles.summaryValue, TABULAR_NUMS]}>
+            {formatNumber(breakdown.weeklyKm, 0)} km
+          </Text>
         </View>
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>Mensal</Text>
-          <Text style={styles.summaryValue}>{formatNumber(breakdown.monthlyKm, 0)} km</Text>
+          <Text style={[styles.summaryValue, TABULAR_NUMS]}>
+            {formatNumber(breakdown.monthlyKm, 0)} km
+          </Text>
         </View>
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>Anual</Text>
-          <Text style={styles.summaryValue}>{formatNumber(breakdown.annualKm, 0)} km</Text>
+          <Text style={[styles.summaryValue, TABULAR_NUMS]}>
+            {formatNumber(breakdown.annualKm, 0)} km
+          </Text>
         </View>
       </View>
 
       <View style={styles.fuelSummary}>
-        <Text style={styles.fuelText}>
-          ⛽ {formatNumber(breakdown.weeklyFuelLiters, 1)} L/semana • {formatCurrency(breakdown.weeklyFuelCost)}/semana
+        <Fuel size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textMuted} />
+        <Text style={[styles.fuelText, TABULAR_NUMS]}>
+          {formatNumber(breakdown.weeklyFuelLiters, 1)} L/sem · {formatCurrency(breakdown.weeklyFuelCost)}/sem
         </Text>
       </View>
     </Card>
@@ -80,12 +88,12 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontWeight: '500',
     marginBottom: SPACING.xs,
   },
   subtitle: {
     color: COLORS.textMuted,
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     marginBottom: SPACING.lg,
   },
   daysGrid: {
@@ -94,37 +102,42 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   dayItem: {
-    width: '47%',
+    width: '48.6%',
   },
   summaryRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: SPACING.lg,
-    paddingTop: SPACING.lg,
+    justifyContent: 'space-between',
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
   summaryItem: {
-    alignItems: 'center',
+    flex: 1,
   },
   summaryLabel: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   summaryValue: {
-    color: COLORS.amber,
-    fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.md,
+    fontWeight: '500',
     marginTop: 2,
   },
   fuelSummary: {
-    marginTop: SPACING.md,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderSubtle,
   },
   fuelText: {
-    color: COLORS.emeraldLight,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: '600',
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '400',
   },
 });

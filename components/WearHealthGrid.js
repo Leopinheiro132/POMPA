@@ -1,77 +1,74 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Modal, ScrollView } from 'react-native';
-import { Droplets, Disc, CircleDot, Link2, Wind, X, Wrench, Clock, Calendar } from 'lucide-react-native';
+import { View, Text, StyleSheet, Alert, Modal } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Droplets, Disc, CircleDot, Link2, Wind, X } from 'lucide-react-native';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ProgressBar } from './ui/ProgressBar';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency, formatNumber, getWearPercentage, getKmRemaining } from '../utils/calculations';
+import { PressableScale } from './ui/PressableScale';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../constants/theme';
+import { formatNumber, getWearPercentage, getKmRemaining } from '../utils/calculations';
 
 const WEAR_ITEMS = [
   {
     id: 'oil',
-    name: 'Óleo Motor',
-    subtitle: 'Motul 20W50 Semi-Sintético',
+    name: 'Óleo do motor',
+    subtitle: 'Motul 20W50 semissintético',
     icon: Droplets,
-    color: COLORS.amber,
     getLifespan: (c) => c.oilChangeIntervalKm,
     getCost: (c) => c.oilPricePerLiter * 2,
     logType: 'oil',
   },
   {
     id: 'oil_filter',
-    name: 'Filtro de Óleo',
-    subtitle: 'A cada 5.000 km',
+    name: 'Filtro de óleo',
+    subtitle: 'Troca periódica',
     icon: Wind,
-    color: COLORS.blue,
     getLifespan: (c) => c.oilFilterIntervalKm,
     getCost: (c) => c.oilFilterPrice,
     logType: 'oil_filter',
   },
   {
     id: 'tire_rear',
-    name: 'Pneu Traseiro',
+    name: 'Pneu traseiro',
     subtitle: 'Pirelli 140/70-17',
     icon: Disc,
-    color: COLORS.orange,
     getLifespan: (c) => c.pneuTraseiroLifespanKm,
     getCost: (c) => c.pneuTraseiroPrice,
     logType: 'tire_rear',
   },
   {
     id: 'tire_front',
-    name: 'Pneu Dianteiro',
+    name: 'Pneu dianteiro',
     subtitle: 'Pirelli 110/70-17',
     icon: Disc,
-    color: COLORS.cyan,
     getLifespan: (c) => c.pneuDianteiroLifespanKm,
     getCost: (c) => c.pneuDianteiroPrice,
     logType: 'tire_front',
   },
   {
     id: 'brakes',
-    name: 'Pastilhas de Freio',
-    subtitle: 'Dianteira + Traseira + Fluido',
+    name: 'Pastilhas de freio',
+    subtitle: 'Dianteira, traseira e fluido',
     icon: CircleDot,
-    color: COLORS.red,
     getLifespan: (c) => c.pastilhasLifespanKm,
     getCost: (c) => c.pastilhasPincasCost,
     logType: 'brakes',
   },
   {
     id: 'chain',
-    name: 'Kit Relação',
-    subtitle: 'Coroa + Pinhão + Corrente',
+    name: 'Kit relação',
+    subtitle: 'Coroa, pinhão e corrente',
     icon: Link2,
-    color: COLORS.purple,
     getLifespan: (c) => c.relacaoLifespanKm,
     getCost: (c) => c.relacaoCost,
     logType: 'chain',
   },
 ];
 
-export function WearHealthGrid({ config, breakdown, onQuickLogService }) {
+export function WearHealthGrid({ config, onQuickLogService }) {
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [form, setForm] = useState({
@@ -94,76 +91,84 @@ export function WearHealthGrid({ config, breakdown, onQuickLogService }) {
   };
 
   const handleConfirmLog = () => {
-    if (!form.odometerKm || isNaN(parseFloat(form.odometerKm))) {
-      Alert.alert('Erro', 'Digite um valor válido para a quilometragem.');
+    const parsedKm = parseFloat(form.odometerKm);
+    if (!form.odometerKm || Number.isNaN(parsedKm) || parsedKm <= 0) {
+      Alert.alert('Valor inválido', 'Informe uma quilometragem maior que zero.');
       return;
     }
 
-    const customKm = parseFloat(form.odometerKm);
     const customCost = parseFloat(form.totalCost) || selectedItem.getCost(config);
 
     if (onQuickLogService) {
-      onQuickLogService(selectedItem.name, customCost, selectedItem.logType, customKm);
+      onQuickLogService(selectedItem.name, customCost, selectedItem.logType, parsedKm, form.date);
     }
     setModalVisible(false);
   };
 
   return (
     <Card>
-      <Text style={styles.title}>🛠️ Saúde das Peças & Desgaste</Text>
+      <Text style={styles.title}>Saúde das peças</Text>
       <Text style={styles.subtitle}>
-        Acompanhe a vida útil estimada e registre trocas com qualquer quilometragem
+        Vida útil restante estimada pelo odômetro atual
       </Text>
 
       <View style={styles.grid}>
         {WEAR_ITEMS.map((item) => {
           const Icon = item.icon;
-          const lifespanKm = item.getLifespan(config);
+          const lifespanKm = item.getLifespan(config) || 1;
           const lastChangedKm = config.lastChangedKmMap?.[item.id] || 0;
-          const wearPct = getWearPercentage(config.currentOdometer, lastChangedKm, lifespanKm);
+          const remainingPct = getWearPercentage(config.currentOdometer, lastChangedKm, lifespanKm);
           const kmRemaining = getKmRemaining(config.currentOdometer, lastChangedKm, lifespanKm);
-          const isCritical = wearPct >= 80;
+          const isCritical = remainingPct <= 20;
+          const isAttention = remainingPct > 20 && remainingPct <= 45;
+          const barColor = isCritical
+            ? COLORS.danger
+            : isAttention
+              ? COLORS.accent
+              : COLORS.success;
 
           return (
             <View key={item.id} style={styles.wearItemBox}>
               <View style={styles.cardHeader}>
-                <View style={[styles.iconContainer, { backgroundColor: item.color + '20' }]}>
-                  <Icon size={18} color={item.color} />
+                <View style={styles.iconContainer}>
+                  <Icon size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
                 </View>
                 <View style={styles.titleContainer}>
                   <Text style={styles.itemName}>{item.name}</Text>
                   <Text style={styles.itemSubtitle}>{item.subtitle}</Text>
                 </View>
+                <PressableScale
+                  onPress={() => handleOpenModal(item)}
+                  hitSlop={6}
+                  style={styles.logChipBtn}
+                >
+                  <Text style={styles.logChipText}>Registrar troca</Text>
+                </PressableScale>
               </View>
 
               <ProgressBar
-                progress={wearPct}
-                color={isCritical ? COLORS.red : item.color}
+                value={remainingPct}
+                color={barColor}
+                showPercentage={false}
                 style={styles.progress}
               />
 
               <View style={styles.metaRow}>
-                <Text style={styles.metaText}>
-                  {wearPct.toFixed(0)}% desgastado
+                <Text style={[styles.metaText, TABULAR_NUMS]}>
+                  {remainingPct.toFixed(0)}% restante
                 </Text>
-                <Text style={[styles.metaText, isCritical && styles.criticalText]}>
-                  {kmRemaining <= 0 ? 'SUBSTITUIR!' : `${formatNumber(kmRemaining, 0)} km restantes`}
+                <Text style={[styles.metaText, TABULAR_NUMS, isCritical && styles.criticalText]}>
+                  {kmRemaining <= 0
+                    ? 'Troca vencida'
+                    : `${formatNumber(kmRemaining, 0)} km restantes`}
                 </Text>
               </View>
-
-              <Button
-                title="Registrar Troca / Retroativo"
-                variant="outline"
-                size="sm"
-                onPress={() => handleOpenModal(item)}
-                style={styles.actionBtn}
-              />
             </View>
           );
         })}
       </View>
 
-      {/* Modal de Registro de Troca Retroativa */}
+      {/* Sheet de registro de troca */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -171,58 +176,58 @@ export function WearHealthGrid({ config, breakdown, onQuickLogService }) {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.md }]}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={styles.modalTitleBox}>
                 <Text style={styles.modalTitle}>
-                  {selectedItem ? `Registrar Troca: ${selectedItem.name}` : 'Registrar Troca'}
+                  {selectedItem ? `Registrar troca: ${selectedItem.name}` : 'Registrar troca'}
                 </Text>
                 <Text style={styles.modalSubtitle}>
-                  Troca realizada hoje ou lançamento retroativo com KM específico
+                  Informe o km e o valor pago no serviço
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <X size={20} color={COLORS.textSecondary} />
-              </TouchableOpacity>
+              <PressableScale onPress={() => setModalVisible(false)} style={styles.closeBtn}>
+                <X size={ICON.size} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
+              </PressableScale>
             </View>
 
             <Input
-              label="Quilometragem da Troca (KM)"
+              label="Quilometragem da troca"
               value={form.odometerKm}
               onChangeText={(v) => setForm({ ...form, odometerKm: v })}
               keyboardType="numeric"
-              placeholder="Ex: 12500"
+              placeholder="12500"
               suffix="km"
             />
 
             <Input
-              label="Valor Pago / Custo (R$)"
+              label="Valor pago"
               value={form.totalCost}
               onChangeText={(v) => setForm({ ...form, totalCost: v })}
               keyboardType="numeric"
-              placeholder="Ex: 88.00"
+              placeholder="88.00"
               prefix="R$"
             />
 
             <Input
-              label="Data da Manutenção"
+              label="Data do serviço"
               value={form.date}
               onChangeText={(v) => setForm({ ...form, date: v })}
-              placeholder="YYYY-MM-DD"
+              placeholder="AAAA-MM-DD"
             />
 
             <View style={styles.modalActions}>
               <Button
                 title="Cancelar"
-                variant="ghost"
+                variant="secondary"
                 onPress={() => setModalVisible(false)}
-                style={{ flex: 1, marginRight: SPACING.sm }}
+                style={styles.modalBtn}
               />
               <Button
-                title="Salvar Serviço"
+                title="Salvar troca"
                 variant="primary"
                 onPress={handleConfirmLog}
-                style={{ flex: 1 }}
+                style={styles.modalBtn}
               />
             </View>
           </View>
@@ -236,69 +241,83 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontWeight: '500',
     marginBottom: SPACING.xs,
   },
   subtitle: {
     color: COLORS.textMuted,
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     marginBottom: SPACING.lg,
   },
   grid: {
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   wearItemBox: {
-    backgroundColor: COLORS.bg,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.bgInput,
+    borderRadius: BORDER_RADIUS.sm,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderSubtle,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: SPACING.md,
+    gap: SPACING.sm,
   },
   iconContainer: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     borderRadius: BORDER_RADIUS.sm,
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: SPACING.md,
   },
   titleContainer: {
     flex: 1,
   },
   itemName: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.md,
-    fontWeight: '700',
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '500',
   },
   itemSubtitle: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
   },
+  logChipBtn: {
+    minHeight: 32,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.xs,
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    justifyContent: 'center',
+  },
+  logChipText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '500',
+  },
   progress: {
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: SPACING.md,
+    marginTop: 2,
   },
   metaText: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
   },
   criticalText: {
-    color: COLORS.red,
-    fontWeight: '700',
+    color: COLORS.danger,
+    fontWeight: '500',
   },
-  actionBtn: {
-    marginTop: SPACING.xs,
-  },
-  // Modal
   modalOverlay: {
     flex: 1,
     backgroundColor: COLORS.bgModal,
@@ -306,30 +325,45 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: COLORS.bgCard,
-    borderTopLeftRadius: BORDER_RADIUS.xl,
-    borderTopRightRadius: BORDER_RADIUS.xl,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderTopRightRadius: BORDER_RADIUS.lg,
     padding: SPACING.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderTopWidth: 1,
+    borderColor: COLORS.borderStrong,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitleBox: {
+    flex: 1,
   },
   modalTitle: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   modalSubtitle: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
     marginTop: 2,
   },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   modalActions: {
     flexDirection: 'row',
-    marginTop: SPACING.lg,
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
+  modalBtn: {
+    flex: 1,
   },
 });

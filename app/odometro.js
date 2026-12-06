@@ -1,20 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { ScrollView, View, Text, StyleSheet, Alert } from 'react-native';
-import { Gauge, Navigation, Zap } from 'lucide-react-native';
+import { Pause, Smartphone, MapPin, Edit3 } from 'lucide-react-native';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PressableScale } from '../components/ui/PressableScale';
 import { useConfig } from '../hooks/useConfig';
 import { saveOdometerReading, getOdometerReadings } from '../services/database';
 import { formatNumber } from '../utils/calculations';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
-import { TRACKING_MODES } from '../constants/types';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../constants/theme';
 
 export default function OdometroScreen() {
   const { config, updateConfig } = useConfig();
   const [manualKm, setManualKm] = useState('');
   const [readings, setReadings] = useState([]);
-  const [trackingActive, setTrackingActive] = useState(false);
 
   useEffect(() => {
     loadReadings();
@@ -31,8 +30,8 @@ export default function OdometroScreen() {
 
   const handleManualInput = async () => {
     const km = parseFloat(manualKm);
-    if (isNaN(km) || km <= 0) {
-      Alert.alert('Erro', 'Insira um valor válido de km.');
+    if (Number.isNaN(km) || km <= 0) {
+      Alert.alert('Valor inválido', 'Insira um valor de quilometragem maior que zero.');
       return;
     }
 
@@ -41,32 +40,36 @@ export default function OdometroScreen() {
     await updateConfig({ currentOdometer: km });
     await loadReadings();
 
-    Alert.alert('✅ Odômetro Atualizado', `Km registrado: ${formatNumber(km, 0)} km`);
+    Alert.alert('Odômetro atualizado', `Leitura registrada: ${formatNumber(km, 0)} km`);
     setManualKm('');
   };
 
   const trackingMode = config?.trackingMode || 'off';
 
-  const getModeLabel = (mode) => {
-    switch (mode) {
-      case 'accelerometer': return '📱 Acelerômetro (Econômico)';
-      case 'gps': return '📍 GPS (Preciso)';
-      default: return '⏸️ Desligado';
-    }
-  };
-
   const getModeDescription = (mode) => {
     switch (mode) {
       case 'accelerometer':
-        return 'Usa o acelerômetro do celular para estimar distância. Menor consumo de bateria, mas menor precisão. Threshold: ~12 km/h.';
+        return 'Estima distância pelo acelerômetro com menor consumo de bateria. Limiar padrão de 12 km/h.';
       case 'gps':
-        return 'Usa GPS para rastrear distância com alta precisão. Consome mais bateria.';
+        return 'Registra distância com maior precisão via GPS, com maior uso de bateria.';
       default:
-        return 'Rastreamento automático desativado. Use a entrada manual para registrar km.';
+        return 'Rastreamento automático desligado. Atualize o odômetro manualmente após o uso.';
     }
   };
 
+  const getSourceIcon = (source) => {
+    if (source === 'gps') return MapPin;
+    if (source === 'accelerometer') return Smartphone;
+    return Edit3;
+  };
+
   if (!config) return null;
+
+  const modeOptions = [
+    { mode: 'off', label: 'Desligado', icon: Pause },
+    { mode: 'accelerometer', label: 'Acelerômetro', icon: Smartphone },
+    { mode: 'gps', label: 'GPS', icon: MapPin },
+  ];
 
   return (
     <ScrollView
@@ -74,33 +77,31 @@ export default function OdometroScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Odômetro principal */}
       <Card style={styles.mainCard}>
+        <Text style={styles.odometerLabel}>Odômetro atual</Text>
         <View style={styles.odometerDisplay}>
-          <Gauge size={32} color={COLORS.amber} />
-          <Text style={styles.odometerValue}>
+          <Text style={[styles.odometerValue, TABULAR_NUMS]}>
             {formatNumber(config.currentOdometer, 0)}
           </Text>
           <Text style={styles.odometerUnit}>km</Text>
         </View>
-        <Text style={styles.odometerLabel}>Odômetro Atual</Text>
       </Card>
 
-      {/* Entrada Manual */}
       <Card>
-        <Text style={styles.sectionTitle}>📝 Entrada Manual</Text>
+        <Text style={styles.sectionTitle}>Atualização manual</Text>
         <Text style={styles.sectionSubtitle}>
-          Insira o km real lido no painel da moto
+          Informe a leitura exibida no painel da moto
         </Text>
 
         <View style={styles.manualRow}>
-          <View style={{ flex: 1 }}>
+          <View style={styles.manualInputCol}>
             <Input
               value={manualKm}
               onChangeText={setManualKm}
               keyboardType="numeric"
-              placeholder="Ex: 13200"
+              placeholder="13200"
               suffix="km"
+              style={styles.noBottomMargin}
             />
           </View>
           <Button
@@ -108,39 +109,45 @@ export default function OdometroScreen() {
             variant="primary"
             size="md"
             onPress={handleManualInput}
-            style={{ marginLeft: SPACING.md, marginBottom: SPACING.md }}
           />
         </View>
       </Card>
 
-      {/* Modo de Rastreamento */}
       <Card>
-        <Text style={styles.sectionTitle}>🎯 Modo de Rastreamento</Text>
+        <Text style={styles.sectionTitle}>Modo de rastreamento</Text>
         <Text style={styles.sectionSubtitle}>
           {getModeDescription(trackingMode)}
         </Text>
 
         <View style={styles.modeOptions}>
-          {[
-            { mode: 'off', label: 'Desligado', icon: '⏸️' },
-            { mode: 'accelerometer', label: 'Acelerômetro', icon: '📱' },
-            { mode: 'gps', label: 'GPS', icon: '📍' },
-          ].map((option) => (
-            <TouchableOpacityMode
-              key={option.mode}
-              option={option}
-              isActive={trackingMode === option.mode}
-              onPress={async () => {
-                await updateConfig({ trackingMode: option.mode });
-              }}
-            />
-          ))}
+          {modeOptions.map((option) => {
+            const Icon = option.icon;
+            const isActive = trackingMode === option.mode;
+            return (
+              <PressableScale
+                key={option.mode}
+                onPress={async () => {
+                  await updateConfig({ trackingMode: option.mode });
+                }}
+                style={[styles.modeOption, isActive && styles.modeOptionActive]}
+              >
+                <Icon
+                  size={ICON.size}
+                  strokeWidth={ICON.strokeWidth}
+                  color={isActive ? COLORS.accent : COLORS.textSecondary}
+                />
+                <Text style={[styles.modeLabel, isActive && styles.modeLabelActive]}>
+                  {option.label}
+                </Text>
+              </PressableScale>
+            );
+          })}
         </View>
 
-        {trackingMode === 'accelerometer' && (
+        {trackingMode === 'accelerometer' ? (
           <View style={styles.thresholdConfig}>
             <Input
-              label="Threshold de velocidade (km/h)"
+              label="Velocidade mínima (km/h)"
               value={String(config.accelerometerThresholdKmh || 12)}
               onChangeText={(v) => {
                 const num = parseFloat(v) || 12;
@@ -150,50 +157,41 @@ export default function OdometroScreen() {
               suffix="km/h"
             />
             <Text style={styles.thresholdHint}>
-              Só começa a contar km quando a velocidade estimada ultrapassar esse valor
+              Passa a contabilizar distância quando a velocidade estimada supera esse limiar
             </Text>
           </View>
-        )}
+        ) : null}
       </Card>
 
-      {/* Histórico de Leituras */}
       <Card>
-        <Text style={styles.sectionTitle}>📊 Últimas Leituras</Text>
+        <Text style={styles.sectionTitle}>Histórico de leituras</Text>
 
         {readings.length === 0 ? (
-          <Text style={styles.emptyText}>Nenhuma leitura registrada.</Text>
+          <Text style={styles.emptyText}>Nenhuma leitura registrada</Text>
         ) : (
-          readings.slice(0, 10).map((reading, index) => (
-            <View key={index} style={styles.readingItem}>
-              <Text style={styles.readingDate}>{reading.date}</Text>
-              <Text style={styles.readingSource}>
-                {reading.source === 'manual' ? '📝' : reading.source === 'gps' ? '📍' : '📱'}
-              </Text>
-              <Text style={styles.readingKm}>
-                {formatNumber(reading.km_manual || reading.km_estimated, 0)} km
-              </Text>
-            </View>
-          ))
+          readings.slice(0, 10).map((reading, index) => {
+            const SourceIcon = getSourceIcon(reading.source);
+            return (
+              <View
+                key={`${reading.date}-${index}`}
+                style={[
+                  styles.readingItem,
+                  index === Math.min(readings.length, 10) - 1 && styles.readingItemLast,
+                ]}
+              >
+                <Text style={[styles.readingDate, TABULAR_NUMS]}>{reading.date}</Text>
+                <View style={styles.readingSourceBox}>
+                  <SourceIcon size={14} strokeWidth={ICON.strokeWidth} color={COLORS.textMuted} />
+                </View>
+                <Text style={[styles.readingKm, TABULAR_NUMS]}>
+                  {formatNumber(reading.km_manual || reading.km_estimated, 0)} km
+                </Text>
+              </View>
+            );
+          })
         )}
       </Card>
     </ScrollView>
-  );
-}
-
-function TouchableOpacityMode({ option, isActive, onPress }) {
-  const { TouchableOpacity } = require('react-native');
-
-  return (
-    <TouchableOpacity
-      style={[styles.modeOption, isActive && styles.modeOptionActive]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <Text style={styles.modeIcon}>{option.icon}</Text>
-      <Text style={[styles.modeLabel, isActive && styles.modeLabelActive]}>
-        {option.label}
-      </Text>
-    </TouchableOpacity>
   );
 }
 
@@ -208,8 +206,12 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xxxl * 2,
   },
   mainCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
+    paddingVertical: SPACING.xl,
+  },
+  odometerLabel: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginBottom: SPACING.xs,
   },
   odometerDisplay: {
     flexDirection: 'row',
@@ -217,103 +219,106 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   odometerValue: {
-    color: COLORS.amber,
-    fontSize: 48,
-    fontWeight: '900',
-    letterSpacing: -1,
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.display,
+    fontWeight: '500',
+    letterSpacing: -0.8,
   },
   odometerUnit: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZE.xl,
-    fontWeight: '600',
-  },
-  odometerLabel: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: '600',
-    marginTop: SPACING.sm,
+    color: COLORS.accent,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '500',
   },
   sectionTitle: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    fontSize: FONT_SIZE.md,
+    fontWeight: '500',
     marginBottom: SPACING.xs,
   },
   sectionSubtitle: {
     color: COLORS.textMuted,
-    fontSize: FONT_SIZE.sm,
-    marginBottom: SPACING.lg,
-    lineHeight: 20,
+    fontSize: FONT_SIZE.xs,
+    marginBottom: SPACING.md,
+    lineHeight: 18,
   },
   manualRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  manualInputCol: {
+    flex: 1,
+  },
+  noBottomMargin: {
+    marginBottom: 0,
   },
   modeOptions: {
     flexDirection: 'row',
     gap: SPACING.sm,
-    marginBottom: SPACING.md,
   },
   modeOption: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    minHeight: 68,
     paddingVertical: SPACING.md,
-    backgroundColor: COLORS.bg,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.bgInput,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   modeOptionActive: {
-    borderColor: COLORS.amber,
-    backgroundColor: COLORS.amberBg,
-  },
-  modeIcon: {
-    fontSize: 24,
-    marginBottom: SPACING.xs,
+    borderColor: COLORS.accentBorder,
+    backgroundColor: COLORS.bgElevated,
   },
   modeLabel: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   modeLabelActive: {
-    color: COLORS.amber,
+    color: COLORS.accent,
+    fontWeight: '500',
   },
   thresholdConfig: {
-    marginTop: SPACING.sm,
+    marginTop: SPACING.lg,
   },
   thresholdHint: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
-    marginTop: -SPACING.sm,
-    lineHeight: 16,
+    lineHeight: 18,
   },
   readingItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: COLORS.borderSubtle,
+  },
+  readingItemLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
   },
   readingDate: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
     flex: 1,
   },
-  readingSource: {
-    fontSize: 14,
-    marginHorizontal: SPACING.sm,
+  readingSourceBox: {
+    width: 28,
+    alignItems: 'center',
   },
   readingKm: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.md,
-    fontWeight: '700',
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '500',
+    minWidth: 80,
+    textAlign: 'right',
   },
   emptyText: {
     color: COLORS.textMuted,
-    fontSize: FONT_SIZE.sm,
-    textAlign: 'center',
-    paddingVertical: SPACING.lg,
+    fontSize: FONT_SIZE.xs,
+    paddingVertical: SPACING.md,
   },
 });

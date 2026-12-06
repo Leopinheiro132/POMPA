@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { Fuel, TrendingUp, Calendar, Gauge } from 'lucide-react-native';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { View, Text, StyleSheet } from 'react-native';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, TABULAR_NUMS } from '../constants/theme';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
 export function KPICards({ config, breakdown }) {
@@ -9,107 +8,81 @@ export function KPICards({ config, breakdown }) {
 
   const kpis = [
     {
-      label: 'CUSTO / KM',
-      value: formatCurrency(breakdown.totalCostPerKm),
-      subtitle: 'Todos os custos inclusos',
-      icon: Gauge,
-      color: COLORS.amber,
-      bgColor: COLORS.amberBg,
-    },
-    {
-      label: 'GASTO MENSAL',
+      label: 'Gasto mensal',
       value: formatCurrency(breakdown.totalMonthlyCost),
       subtitle: `${formatNumber(breakdown.monthlyKm, 0)} km/mês`,
-      icon: Calendar,
-      color: COLORS.primary,
-      bgColor: COLORS.primaryBg,
+      highlight: true,
     },
     {
-      label: 'COMBUSTÍVEL',
+      label: 'Combustível',
       value: formatCurrency(breakdown.monthlyFuelCost),
       subtitle: `${formatNumber(breakdown.weeklyFuelLiters, 1)} L/semana`,
-      icon: Fuel,
-      color: COLORS.secondary,
-      bgColor: COLORS.secondaryBg,
+      highlight: false,
     },
     {
-      label: 'TANQUE CHEIO (12 L)',
+      label: 'Tanque cheio (12 L)',
       value: formatCurrency(12 * config.fuelPrice),
-      subtitle: `Autonomia: ~${formatNumber(12 * config.fuelEfficiency, 0)} km`,
-      icon: Fuel,
-      color: COLORS.cyan,
-      bgColor: COLORS.cyanBg,
+      subtitle: `~${formatNumber(12 * config.fuelEfficiency, 0)} km autonomia`,
+      highlight: false,
     },
     {
-      label: 'GASTO ANUAL',
+      label: 'Gasto anual',
       value: formatCurrency(breakdown.totalAnnualCost),
       subtitle: `${formatNumber(breakdown.annualKm, 0)} km/ano`,
-      icon: TrendingUp,
-      color: COLORS.purple,
-      bgColor: COLORS.purpleBg,
+      highlight: false,
     },
   ];
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}>
-      {kpis.map((kpi, index) => {
-        const Icon = kpi.icon;
-        return (
-          <View key={index} style={styles.kpiCard}>
-            <View style={[styles.iconContainer, { backgroundColor: kpi.bgColor }]}>
-              <Icon size={18} color={kpi.color} />
-            </View>
-            <Text style={styles.kpiLabel}>{kpi.label}</Text>
-            <Text style={[styles.kpiValue, { color: kpi.color }]}>{kpi.value}</Text>
-            <Text style={styles.kpiSubtitle}>{kpi.subtitle}</Text>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <View style={styles.grid}>
+      {kpis.map((kpi) => (
+        <View key={kpi.label} style={styles.kpiCard}>
+          <Text style={styles.kpiLabel}>{kpi.label}</Text>
+          <Text
+            style={[
+              styles.kpiValue,
+              TABULAR_NUMS,
+              kpi.highlight && { color: COLORS.accent },
+            ]}
+          >
+            {kpi.value}
+          </Text>
+          <Text style={[styles.kpiSubtitle, TABULAR_NUMS]}>{kpi.subtitle}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    marginBottom: SPACING.md,
-    marginHorizontal: -SPACING.lg,
-    paddingHorizontal: SPACING.lg,
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
   },
   kpiCard: {
-    width: 164,
-    marginRight: SPACING.md,
-    paddingVertical: SPACING.lg,
-    paddingHorizontal: SPACING.md,
+    width: '48.8%',
+    padding: SPACING.lg,
     backgroundColor: COLORS.bgCard,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    ...SHADOWS.card,
-  },
-  iconContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.sm,
   },
   kpiLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    marginBottom: 4,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '400',
+    marginBottom: SPACING.xs,
   },
   kpiValue: {
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.xl,
-    fontWeight: '900',
-    letterSpacing: -0.5,
+    fontWeight: '500',
     marginBottom: 2,
   },
   kpiSubtitle: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '400',
   },
 });

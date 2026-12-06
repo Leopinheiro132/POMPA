@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Alert, Modal, ScrollView } from 'react-native';
-import { Plus, Fuel, Droplets, Wrench, X, Sparkles, Filter } from 'lucide-react-native';
-import { Card } from './ui/Card';
+import { View, Text, StyleSheet, FlatList, Alert, Modal, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Fuel, Plus, X } from 'lucide-react-native';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ExpenseCard } from './ui/ExpenseCard';
 import { FloatingActionButton } from './ui/FloatingActionButton';
 import { EmptyState } from './ui/EmptyState';
 import { FilterChips } from './ui/FilterChips';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
+import { PressableScale } from './ui/PressableScale';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../constants/theme';
 import { EXPENSE_TYPE_LABELS } from '../constants/types';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
@@ -25,6 +26,7 @@ import { formatCurrency, formatNumber } from '../utils/calculations';
  *   tempo real antes de delegar a persistência no SQLite.
  */
 export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [filterType, setFilterType] = useState('all');
   const [form, setForm] = useState({
@@ -58,19 +60,18 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
     setForm((prev) => ({
       ...prev,
       type: type,
-      description: type === 'gas' ? 'Abastecimento Completo' : '',
+      description: type === 'gas' ? 'Abastecimento completo' : '',
     }));
     setModalVisible(true);
   };
 
-  // Cálculo de médias em tempo real no formulário
   const litersNum = parseFloat(form.litersFuel) || 0;
   const tripNum = parseFloat(form.kmSinceLastRefill) || 0;
   const costNum = parseFloat(form.totalCost) || 0;
 
-  const liveKmPerLiter = litersNum > 0 && tripNum > 0 ? (tripNum / litersNum) : null;
-  const livePricePerLiter = litersNum > 0 && costNum > 0 ? (costNum / litersNum) : null;
-  const liveCostPerKm = tripNum > 0 && costNum > 0 ? (costNum / tripNum) : null;
+  const liveKmPerLiter = litersNum > 0 && tripNum > 0 ? tripNum / litersNum : null;
+  const livePricePerLiter = litersNum > 0 && costNum > 0 ? costNum / litersNum : null;
+  const liveCostPerKm = tripNum > 0 && costNum > 0 ? costNum / tripNum : null;
 
   /**
    * Valida e submete o formulário de abastecimento ou lançamento (US01 / UC01).
@@ -108,7 +109,7 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
 
     let desc = form.description;
     if (!desc && form.type === 'gas') {
-      desc = `Abastecimento: ${liters ? liters + 'L' : ''} • ${trip ? trip + 'km' : ''} ${kml ? '(' + kml.toFixed(1) + ' km/L)' : ''}`;
+      desc = `Abastecimento: ${liters ? liters + 'L' : ''} · ${trip ? trip + 'km' : ''} ${kml ? '(' + kml.toFixed(1) + ' km/L)' : ''}`;
     }
 
     const logData = {
@@ -135,7 +136,7 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
 
   const handleDelete = (id, description) => {
     Alert.alert(
-      'Excluir Lançamento',
+      'Excluir lançamento',
       `Deseja excluir "${description}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
@@ -145,11 +146,11 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
   };
 
   const filterOptions = [
-    { label: 'Todos os Lançamentos', value: 'all' },
-    { label: '⛽ Gasolina', value: 'gas' },
-    { label: '🛢️ Óleo / Filtro', value: 'oil' },
-    { label: '⚙️ Peças & Pneus', value: 'brakes' },
-    { label: '🛡️ Imprevistos', value: 'eventual' },
+    { label: 'Todos', value: 'all' },
+    { label: 'Gasolina', value: 'gas' },
+    { label: 'Óleo e filtro', value: 'oil' },
+    { label: 'Peças e pneus', value: 'brakes' },
+    { label: 'Eventuais', value: 'eventual' },
   ];
 
   const filteredLogs = logs.filter((l) => {
@@ -164,23 +165,18 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
 
   return (
     <View style={styles.container}>
-      {/* Botão Grande Prominente ABASTECER no Topo */}
-      <TouchableOpacity
-        style={styles.heroRefuelBtn}
-        onPress={() => handleOpenNewModal('gas')}
-        activeOpacity={0.85}
-      >
+      {/* Ação principal de abastecimento */}
+      <PressableScale onPress={() => handleOpenNewModal('gas')} style={styles.heroRefuelBtn}>
         <View style={styles.heroRefuelIconBox}>
-          <Fuel size={24} color="#ffffff" />
+          <Fuel size={ICON.size} strokeWidth={ICON.strokeWidth} color={COLORS.accent} />
         </View>
         <View style={styles.heroRefuelTextBox}>
-          <Text style={styles.heroRefuelTitle}>⛽ Novo Abastecimento</Text>
-          <Text style={styles.heroRefuelSub}>Registre bomba, trip do painel e valor pago</Text>
+          <Text style={styles.heroRefuelTitle}>Novo abastecimento</Text>
+          <Text style={styles.heroRefuelSub}>Litros da bomba, trip parcial e valor pago</Text>
         </View>
-        <Plus size={20} color="#ffffff" />
-      </TouchableOpacity>
+        <Plus size={ICON.size} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
+      </PressableScale>
 
-      {/* Filtros por Categoria */}
       <FilterChips
         options={filterOptions}
         selected={filterType}
@@ -192,22 +188,22 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
         renderItem={({ item }) => <ExpenseCard item={item} onDelete={handleDelete} />}
         keyExtractor={(item) => item.id}
         style={styles.list}
+        contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <EmptyState
             title="Nenhum lançamento encontrado"
-            description="Toque no botão Abastecer ou no botão + para adicionar."
+            description="Registre um abastecimento ou despesa para acompanhar o histórico."
           />
         }
       />
 
-      {/* Floating Action Button (FAB) */}
       <FloatingActionButton
         onPress={() => handleOpenNewModal('gas')}
         label="Novo"
       />
 
-      {/* Modal Bottom Sheet de Lançamento */}
+      {/* Sheet de lançamento */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -215,65 +211,66 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.md }]}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={styles.modalTitleBox}>
                 <Text style={styles.modalTitle}>
-                  {form.type === 'gas' ? '⛽ Registrar Abastecimento' : 'Novo Lançamento'}
+                  {form.type === 'gas' ? 'Registrar abastecimento' : 'Novo lançamento'}
                 </Text>
                 <Text style={styles.modalSub}>
-                  {form.type === 'gas' ? 'Informe bomba, trip do painel e odômetro' : 'Registre despesas e manutenções'}
+                  {form.type === 'gas' ? 'Litros, trip do painel e odômetro' : 'Despesa ou manutenção realizada'}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <X size={22} color={COLORS.textSecondary} />
-              </TouchableOpacity>
+              <PressableScale onPress={() => setModalVisible(false)} style={styles.closeBtn}>
+                <X size={ICON.size} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
+              </PressableScale>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              {/* Seletor de Tipo */}
-              <Text style={styles.fieldLabel}>Tipo de Registro</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeSelector}>
-                {typeOptions.map(([key, label]) => (
-                  <TouchableOpacity
-                    key={key}
-                    style={[
-                      styles.typeOption,
-                      form.type === key && styles.typeOptionActive,
-                    ]}
-                    onPress={() => setForm({ ...form, type: key })}
-                  >
-                    <Text style={[
-                      styles.typeOptionText,
-                      form.type === key && styles.typeOptionTextActive,
-                    ]}>
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+              <Text style={styles.fieldLabel}>Tipo de registro</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.typeSelector}
+                contentContainerStyle={styles.typeSelectorContent}
+              >
+                {typeOptions.map(([key, label]) => {
+                  const active = form.type === key;
+                  return (
+                    <PressableScale
+                      key={key}
+                      hitSlop={4}
+                      style={[styles.typeOption, active && styles.typeOptionActive]}
+                      onPress={() => setForm({ ...form, type: key })}
+                    >
+                      <Text style={[styles.typeOptionText, active && styles.typeOptionTextActive]}>
+                        {label}
+                      </Text>
+                    </PressableScale>
+                  );
+                })}
               </ScrollView>
 
-              {/* Formulário de Abastecimento */}
               {form.type === 'gas' ? (
-                <View style={styles.gasFormBox}>
+                <View>
                   <View style={styles.row}>
                     <View style={styles.halfWidth}>
                       <Input
-                        label="Litros na Bomba (L)"
+                        label="Litros na bomba"
                         value={form.litersFuel}
                         onChangeText={(v) => setForm({ ...form, litersFuel: v })}
                         keyboardType="numeric"
-                        placeholder="Ex: 9.0"
+                        placeholder="9.0"
                         suffix="L"
                       />
                     </View>
                     <View style={styles.halfWidth}>
                       <Input
-                        label="Trip / KM Parcial (km)"
+                        label="Trip parcial"
                         value={form.kmSinceLastRefill}
                         onChangeText={(v) => setForm({ ...form, kmSinceLastRefill: v })}
                         keyboardType="numeric"
-                        placeholder="Ex: 270"
+                        placeholder="270"
                         suffix="km"
                       />
                     </View>
@@ -282,67 +279,63 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
                   <View style={styles.row}>
                     <View style={styles.halfWidth}>
                       <Input
-                        label="Valor Pago (R$)"
+                        label="Valor pago"
                         value={form.totalCost}
                         onChangeText={(v) => setForm({ ...form, totalCost: v })}
                         keyboardType="numeric"
-                        placeholder="Ex: 61.65"
+                        placeholder="61.65"
                         prefix="R$"
                       />
                     </View>
                     <View style={styles.halfWidth}>
                       <Input
-                        label="Odômetro Moto (km)"
+                        label="Odômetro"
                         value={form.odometerKm}
                         onChangeText={(v) => setForm({ ...form, odometerKm: v })}
                         keyboardType="numeric"
-                        placeholder="Ex: 12500"
+                        placeholder="12500"
                         suffix="km"
                       />
                     </View>
                   </View>
 
-                  {/* Painel de Cálculo em Tempo Real */}
-                  {(liveKmPerLiter || livePricePerLiter || liveCostPerKm) && (
+                  {(liveKmPerLiter || livePricePerLiter || liveCostPerKm) ? (
                     <View style={styles.liveCalculationBox}>
-                      <View style={styles.liveHeader}>
-                        <Sparkles size={14} color={COLORS.secondary} />
-                        <Text style={styles.liveTitle}>Cálculos em Tempo Real do Tanque</Text>
-                      </View>
+                      <Text style={styles.liveTitle}>Médias calculadas</Text>
                       <View style={styles.liveRow}>
-                        {liveKmPerLiter && (
+                        {liveKmPerLiter ? (
                           <View style={styles.liveItem}>
                             <Text style={styles.liveLabel}>Consumo</Text>
-                            <Text style={[styles.liveValue, { color: COLORS.secondary }]}>
+                            <Text style={[styles.liveValue, TABULAR_NUMS, { color: COLORS.accent }]}>
                               {formatNumber(liveKmPerLiter, 1)} km/L
                             </Text>
                           </View>
-                        )}
-                        {livePricePerLiter && (
+                        ) : null}
+                        {livePricePerLiter ? (
                           <View style={styles.liveItem}>
-                            <Text style={styles.liveLabel}>Preço/Litro</Text>
-                            <Text style={[styles.liveValue, { color: COLORS.amber }]}>
-                              {formatCurrency(livePricePerLiter)}/L
+                            <Text style={styles.liveLabel}>Preço/L</Text>
+                            <Text style={[styles.liveValue, TABULAR_NUMS]}>
+                              {formatCurrency(livePricePerLiter)}
                             </Text>
                           </View>
-                        )}
-                        {liveCostPerKm && (
+                        ) : null}
+                        {liveCostPerKm ? (
                           <View style={styles.liveItem}>
-                            <Text style={styles.liveLabel}>Custo/KM</Text>
-                            <Text style={[styles.liveValue, { color: COLORS.primary }]}>
-                              {formatCurrency(liveCostPerKm)}/km
+                            <Text style={styles.liveLabel}>Custo/km</Text>
+                            <Text style={[styles.liveValue, TABULAR_NUMS]}>
+                              {formatCurrency(liveCostPerKm)}
                             </Text>
                           </View>
-                        )}
+                        ) : null}
                       </View>
                     </View>
-                  )}
+                  ) : null}
 
                   <Input
-                    label="Descrição (Opcional)"
+                    label="Descrição (opcional)"
                     value={form.description}
                     onChangeText={(v) => setForm({ ...form, description: v })}
-                    placeholder="Ex: Abastecimento Aditivada Shell"
+                    placeholder="Abastecimento completo"
                   />
                 </View>
               ) : (
@@ -351,30 +344,31 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
                     label="Data"
                     value={form.date}
                     onChangeText={(v) => setForm({ ...form, date: v })}
-                    placeholder="YYYY-MM-DD"
+                    placeholder="AAAA-MM-DD"
                   />
 
                   <Input
-                    label="Odômetro (km)"
+                    label="Odômetro"
                     value={form.odometerKm}
                     onChangeText={(v) => setForm({ ...form, odometerKm: v })}
                     keyboardType="numeric"
-                    placeholder="Ex: 12500"
+                    placeholder="12500"
+                    suffix="km"
                   />
 
                   <Input
                     label="Descrição"
                     value={form.description}
                     onChangeText={(v) => setForm({ ...form, description: v })}
-                    placeholder="Descrição da manutenção"
+                    placeholder="Descrição do serviço"
                   />
 
                   <Input
-                    label="Custo Total (R$)"
+                    label="Custo total"
                     value={form.totalCost}
                     onChangeText={(v) => setForm({ ...form, totalCost: v })}
                     keyboardType="numeric"
-                    placeholder="Ex: 120.00"
+                    placeholder="120.00"
                     prefix="R$"
                   />
                 </>
@@ -383,15 +377,15 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
               <View style={styles.modalActions}>
                 <Button
                   title="Cancelar"
-                  variant="ghost"
+                  variant="secondary"
                   onPress={() => setModalVisible(false)}
-                  style={{ flex: 1, marginRight: SPACING.sm }}
+                  style={styles.modalBtn}
                 />
                 <Button
-                  title="Salvar Lançamento"
+                  title="Salvar lançamento"
                   variant="primary"
                   onPress={handleSubmit}
-                  style={{ flex: 1 }}
+                  style={styles.modalBtn}
                 />
               </View>
             </ScrollView>
@@ -409,16 +403,18 @@ const styles = StyleSheet.create({
   heroRefuelBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.lg,
+    backgroundColor: COLORS.bgCard,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
     marginBottom: SPACING.md,
   },
   heroRefuelIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: BORDER_RADIUS.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.sm,
+    backgroundColor: COLORS.accentBg,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
@@ -427,20 +423,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   heroRefuelTitle: {
-    color: '#ffffff',
-    fontSize: FONT_SIZE.lg,
-    fontWeight: '800',
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.md,
+    fontWeight: '500',
   },
   heroRefuelSub: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
     marginTop: 2,
   },
   list: {
     flex: 1,
   },
-
-  // Bottom Sheet Modal
+  listContent: {
+    paddingBottom: 96,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: COLORS.bgModal,
@@ -448,107 +445,119 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: COLORS.bgCard,
-    borderTopLeftRadius: BORDER_RADIUS.xl,
-    borderTopRightRadius: BORDER_RADIUS.xl,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderTopRightRadius: BORDER_RADIUS.lg,
     padding: SPACING.xl,
     maxHeight: '90%',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderTopWidth: 1,
+    borderColor: COLORS.borderStrong,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitleBox: {
+    flex: 1,
   },
   modalTitle: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.xl,
-    fontWeight: '800',
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '500',
   },
   modalSub: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
     marginTop: 2,
   },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fieldLabel: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
-    marginBottom: SPACING.xs,
+    fontWeight: '500',
+    marginBottom: SPACING.sm,
   },
   typeSelector: {
     marginBottom: SPACING.md,
+    flexGrow: 0,
+  },
+  typeSelectorContent: {
+    gap: SPACING.sm,
   },
   typeOption: {
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: BORDER_RADIUS.full,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginRight: SPACING.xs,
     backgroundColor: COLORS.bgInput,
   },
   typeOptionActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.bgElevated,
+    borderColor: COLORS.accentBorder,
   },
   typeOptionText: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   typeOptionTextActive: {
-    color: '#ffffff',
-    fontWeight: '800',
-  },
-  gasFormBox: {
-    gap: SPACING.xs,
+    color: COLORS.accent,
+    fontWeight: '500',
   },
   row: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   halfWidth: {
     flex: 1,
   },
   liveCalculationBox: {
-    backgroundColor: COLORS.secondaryBg,
-    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.bgInput,
+    borderRadius: BORDER_RADIUS.sm,
     padding: SPACING.md,
-    marginVertical: SPACING.xs,
+    marginBottom: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.secondary + '40',
-  },
-  liveHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginBottom: SPACING.xs,
+    borderColor: COLORS.borderSubtle,
   },
   liveTitle: {
-    color: COLORS.secondary,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '800',
+    fontWeight: '500',
+    marginBottom: SPACING.sm,
   },
   liveRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
   liveItem: {
-    alignItems: 'center',
+    flex: 1,
   },
   liveLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: FONT_SIZE.xs,
   },
   liveValue: {
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.sm,
-    fontWeight: '800',
+    fontWeight: '500',
     marginTop: 2,
   },
   modalActions: {
     flexDirection: 'row',
-    marginTop: SPACING.lg,
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
+  modalBtn: {
+    flex: 1,
   },
 });

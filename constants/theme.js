@@ -1,104 +1,126 @@
-// Design System Ultra-Moderno Next-Gen (Linear / Apple / Tesla Aesthetic)
+// Sistema de Design POMPA — Instrumento Técnico & Diário de Oficina
+// Escala neutra grafite, espaçamento em grade de 4px e acento único de painel
+
 export const COLORS = {
-  // Ultra-Dark Obsidian Backgrounds
-  bg: '#060911',
-  bgCard: '#0f172a',
-  bgCardHover: '#162238',
-  cardBgLight: '#162238',
-  bgInput: '#0a0f1d',
-  bgModal: 'rgba(3, 5, 12, 0.90)',
+  // Superfícies neutras (rampa grafite)
+  bg: '#111214',
+  bgCard: '#18191C',
+  bgCardHover: '#202226',
+  cardBgLight: '#202226',
+  bgElevated: '#202226',
+  bgInput: '#141518',
+  bgModal: 'rgba(10, 11, 13, 0.80)',
 
-  // Crisp Neon Borders
-  border: '#1e293b',
-  borderSubtle: '#172033',
-  borderFocus: '#3b82f6',
+  // Fios de contorno (hairlines)
+  border: 'rgba(244, 244, 246, 0.08)',
+  borderSubtle: 'rgba(244, 244, 246, 0.05)',
+  borderStrong: 'rgba(244, 244, 246, 0.16)',
+  borderFocus: '#E59524',
 
-  // High Contrast Typography
-  textPrimary: '#ffffff',
-  textSecondary: '#cbd5e1',
-  textMuted: '#64748b',
-  textDark: '#060911',
+  // Hierarquia tipográfica (3 papéis principais)
+  textPrimary: '#F2F2F4',
+  textSecondary: '#A8ABB3',
+  textMuted: '#787C86',
+  textDark: '#111214',
 
-  // Vibrant Neon Palette
-  primary: '#3b82f6',             // Electric Blue Neon
-  primaryContainer: '#1d4ed8',
-  primaryBg: 'rgba(59, 130, 246, 0.15)',
+  // Acento único de instrumento (âmbar de painel)
+  accent: '#E59524',
+  accentBg: 'rgba(229, 149, 36, 0.12)',
+  accentBorder: 'rgba(229, 149, 36, 0.28)',
 
-  secondary: '#10b981',           // Emerald Neon
-  secondaryContainer: '#047857',
-  secondaryBg: 'rgba(16, 185, 129, 0.15)',
+  // Aliases de acento e compatibilidade
+  primary: '#E59524',
+  primaryContainer: '#202226',
+  primaryBg: 'rgba(229, 149, 36, 0.12)',
+  amber: '#E59524',
+  amberLight: '#F0B254',
+  amberBg: 'rgba(229, 149, 36, 0.12)',
 
-  amber: '#f59e0b',               // Gold Amber Neon
-  amberBg: 'rgba(245, 158, 11, 0.15)',
+  // Semântica contida na paleta grafite
+  success: '#3FA876',
+  secondary: '#3FA876',
+  secondaryContainer: 'rgba(63, 168, 118, 0.16)',
+  secondaryBg: 'rgba(63, 168, 118, 0.12)',
+  emerald: '#3FA876',
+  emeraldLight: '#5DC292',
+  emeraldBg: 'rgba(63, 168, 118, 0.12)',
 
-  red: '#ef4444',                 // Racing Red Neon
-  redBg: 'rgba(239, 68, 68, 0.15)',
+  danger: '#D9534F',
+  red: '#D9534F',
+  redBg: 'rgba(217, 83, 79, 0.12)',
 
-  purple: '#a855f7',              // Neon Purple
-  purpleBg: 'rgba(168, 85, 247, 0.15)',
+  warning: '#E59524',
 
-  cyan: '#06b6d4',                // Cyber Cyan
-  cyanBg: 'rgba(6, 182, 212, 0.15)',
-
-  orange: '#f97316',              // Neon Orange
-  orangeBg: 'rgba(249, 115, 22, 0.15)',
-
-  // Status
-  success: '#10b981',
-  warning: '#f59e0b',
-  danger: '#ef4444',
-  info: '#3b82f6',
+  info: '#6E8EB8',
+  blue: '#6E8EB8',
+  cyan: '#6E8EB8',
+  cyanBg: 'rgba(110, 142, 184, 0.12)',
+  orange: '#D97B38',
+  orangeBg: 'rgba(217, 123, 56, 0.12)',
+  purple: '#8E88A8',
+  purpleBg: 'rgba(142, 136, 168, 0.12)',
 };
 
+// Grade estrita de 4px
 export const SPACING = {
   xs: 4,
   sm: 8,
-  md: 14,
-  lg: 18,
-  xl: 22,
-  xxl: 28,
-  xxxl: 36,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
 };
 
 export const FONT_SIZE = {
-  xs: 10,
-  sm: 12,
-  md: 14,
+  xs: 12,
+  sm: 13,
+  md: 15,
   lg: 17,
   xl: 20,
-  xxl: 26,
-  xxxl: 32,
-  display: 40,
+  xxl: 24,
+  xxxl: 30,
+  display: 36,
 };
 
+// Raios proporcionais (cálculo aninhado: interno = externo - padding)
 export const BORDER_RADIUS = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 26,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 16,
   full: 9999,
 };
 
+export const ICON = {
+  size: 18,
+  sizeSm: 16,
+  strokeWidth: 1.5,
+};
+
+export const TABULAR_NUMS = {
+  fontVariant: ['tabular-nums'],
+};
+
+export const MOTION = {
+  easeOutCss: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  pressDurationMs: 120,
+  pressScale: 0.97,
+};
+
+// Em tema escuro, profundidade vem de degraus de superfície e hairlines (sem brilhos coloridos)
 export const SHADOWS = {
-  card: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  glowPrimary: {
-    shadowColor: '#3b82f6',
+  sm: {},
+  card: {},
+  floating: {
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    elevation: 8,
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 6,
   },
-  glowSecondary: {
-    shadowColor: '#10b981',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    elevation: 8,
-  },
+  glow: {},
+  glowPrimary: {},
+  glowSecondary: {},
 };

@@ -1,65 +1,82 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Fuel, Droplets, Wrench, Trash2, CircleDot, Link2 } from 'lucide-react-native';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../../constants/theme';
+import { PressableScale } from './PressableScale';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../../constants/theme';
 import { EXPENSE_TYPE_LABELS } from '../../constants/types';
 import { formatCurrency, formatNumber } from '../../utils/calculations';
 
 const TYPE_ICONS = {
-  gas: { icon: Fuel, color: COLORS.secondary },
-  oil: { icon: Droplets, color: COLORS.amber },
-  oil_filter: { icon: Droplets, color: COLORS.blue },
-  tire_rear: { icon: Wrench, color: COLORS.orange },
-  tire_front: { icon: Wrench, color: COLORS.cyan },
-  brakes: { icon: CircleDot, color: COLORS.red },
-  chain: { icon: Link2, color: COLORS.purple },
-  eventual: { icon: Wrench, color: COLORS.textMuted },
-  other: { icon: Wrench, color: COLORS.textMuted },
+  gas: Fuel,
+  oil: Droplets,
+  oil_filter: Droplets,
+  tire_rear: Wrench,
+  tire_front: Wrench,
+  brakes: CircleDot,
+  chain: Link2,
+  eventual: Wrench,
+  other: Wrench,
 };
 
 export function ExpenseCard({ item, onDelete }) {
-  const typeInfo = TYPE_ICONS[item.type] || TYPE_ICONS.other;
-  const Icon = typeInfo.icon;
+  const Icon = TYPE_ICONS[item.type] || TYPE_ICONS.other;
 
   return (
     <View style={styles.card}>
-      <View style={[styles.iconBox, { backgroundColor: typeInfo.color + '20' }]}>
-        <Icon size={18} color={typeInfo.color} />
+      <View style={styles.iconBox}>
+        <Icon size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textSecondary} />
       </View>
 
       <View style={styles.content}>
         <View style={styles.headerRow}>
-          <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
-          <Text style={styles.cost}>{formatCurrency(item.totalCost)}</Text>
+          <Text style={styles.description} numberOfLines={1}>
+            {item.description}
+          </Text>
+          <Text style={[styles.cost, TABULAR_NUMS]}>
+            {formatCurrency(item.totalCost)}
+          </Text>
         </View>
 
         <View style={styles.metaRow}>
-          <Text style={styles.metaDate}>{item.date} • {formatNumber(item.odometerKm, 0)} km</Text>
-          <View style={[styles.badge, { backgroundColor: typeInfo.color + '20' }]}>
-            <Text style={[styles.badgeText, { color: typeInfo.color }]}>
-              {EXPENSE_TYPE_LABELS[item.type] || item.type}
-            </Text>
-          </View>
+          <Text style={[styles.metaDate, TABULAR_NUMS]}>
+            {item.date} · {formatNumber(item.odometerKm, 0)} km
+          </Text>
+          <Text style={styles.typeMeta}>
+            {EXPENSE_TYPE_LABELS[item.type] || item.type}
+          </Text>
         </View>
 
-        {item.type === 'gas' && (item.calculatedKmPerLiter || item.litersFuel || item.kmSinceLastRefill) && (
+        {item.type === 'gas' && (item.calculatedKmPerLiter || item.litersFuel || item.kmSinceLastRefill) ? (
           <View style={styles.gasMetricsRow}>
-            {item.litersFuel && <Text style={styles.gasSubText}>⛽ {formatNumber(item.litersFuel, 1)} L</Text>}
-            {item.kmSinceLastRefill && <Text style={styles.gasSubText}>🛣️ Trip {formatNumber(item.kmSinceLastRefill, 0)} km</Text>}
-            {item.calculatedKmPerLiter && (
-              <Text style={styles.kmlBadge}>
-                🔥 {formatNumber(item.calculatedKmPerLiter, 1)} km/L
+            {item.litersFuel ? (
+              <Text style={[styles.gasSubText, TABULAR_NUMS]}>
+                {formatNumber(item.litersFuel, 1)} L
               </Text>
-            )}
+            ) : null}
+            {item.kmSinceLastRefill ? (
+              <Text style={[styles.gasSubText, TABULAR_NUMS]}>
+                Trip {formatNumber(item.kmSinceLastRefill, 0)} km
+              </Text>
+            ) : null}
+            {item.calculatedKmPerLiter ? (
+              <Text style={[styles.kmlMetric, TABULAR_NUMS]}>
+                {formatNumber(item.calculatedKmPerLiter, 1)} km/L
+              </Text>
+            ) : null}
           </View>
-        )}
+        ) : null}
       </View>
 
-      {onDelete && (
-        <TouchableOpacity style={styles.deleteBtn} onPress={() => onDelete(item.id, item.description)}>
-          <Trash2 size={16} color={COLORS.red} />
-        </TouchableOpacity>
-      )}
+      {onDelete ? (
+        <PressableScale
+          onPress={() => onDelete(item.id, item.description)}
+          hitSlop={10}
+          accessibilityLabel={`Excluir ${item.description}`}
+          style={styles.deleteBtn}
+        >
+          <Trash2 size={ICON.sizeSm} strokeWidth={ICON.strokeWidth} color={COLORS.textMuted} />
+        </PressableScale>
+      ) : null}
     </View>
   );
 }
@@ -69,16 +86,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.bgCard,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.md,
     padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: SPACING.sm,
   },
   iconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: BORDER_RADIUS.md,
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.sm,
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
@@ -90,59 +110,56 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: SPACING.sm,
   },
   description: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '700',
+    fontWeight: '500',
     flex: 1,
-    marginRight: SPACING.sm,
   },
   cost: {
-    color: COLORS.amber,
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: SPACING.xs,
+    gap: SPACING.sm,
   },
   metaDate: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BORDER_RADIUS.full,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
+  typeMeta: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '400',
   },
   gasMetricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
-    marginTop: 6,
+    gap: SPACING.md,
+    marginTop: SPACING.xs,
   },
   gasSubText: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: FONT_SIZE.xs,
   },
-  kmlBadge: {
-    color: COLORS.secondary,
-    fontSize: 10,
-    fontWeight: '800',
-    backgroundColor: COLORS.secondaryBg,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: BORDER_RADIUS.sm,
+  kmlMetric: {
+    color: COLORS.accent,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '500',
   },
   deleteBtn: {
-    padding: SPACING.xs + 2,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginLeft: SPACING.xs,
+    borderRadius: BORDER_RADIUS.xs,
   },
 });

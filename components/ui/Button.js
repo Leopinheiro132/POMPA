@@ -1,69 +1,112 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
-import { COLORS, BORDER_RADIUS, SPACING, FONT_SIZE, SHADOWS } from '../../constants/theme';
+import { Text, StyleSheet, ActivityIndicator, View } from 'react-native';
+import { PressableScale } from './PressableScale';
+import { COLORS, BORDER_RADIUS, SPACING, FONT_SIZE } from '../../constants/theme';
 
-export function Button({ title, onPress, variant = 'primary', size = 'md', disabled = false, loading = false, icon, style }) {
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  disabled = false,
+  loading = false,
+  icon,
+  style,
+}) {
   const variantStyles = {
-    primary: { bg: COLORS.amber, text: COLORS.textDark },
-    secondary: { bg: COLORS.bgCard, text: COLORS.textPrimary },
-    danger: { bg: COLORS.red, text: '#fff' },
-    success: { bg: COLORS.emerald, text: '#fff' },
-    ghost: { bg: 'transparent', text: COLORS.amber },
-    outline: { bg: 'transparent', text: COLORS.amber },
+    primary: {
+      bg: COLORS.textPrimary,
+      text: COLORS.textDark,
+      borderColor: COLORS.textPrimary,
+    },
+    accent: {
+      bg: COLORS.accent,
+      text: COLORS.textDark,
+      borderColor: COLORS.accent,
+    },
+    secondary: {
+      bg: COLORS.bgElevated,
+      text: COLORS.textPrimary,
+      borderColor: COLORS.border,
+    },
+    danger: {
+      bg: COLORS.redBg,
+      text: COLORS.danger,
+      borderColor: 'rgba(217, 83, 79, 0.35)',
+    },
+    success: {
+      bg: COLORS.secondaryBg,
+      text: COLORS.success,
+      borderColor: 'rgba(63, 168, 118, 0.35)',
+    },
+    ghost: {
+      bg: 'transparent',
+      text: COLORS.textSecondary,
+      borderColor: 'transparent',
+    },
+    outline: {
+      bg: 'transparent',
+      text: COLORS.textPrimary,
+      borderColor: COLORS.borderStrong,
+    },
   };
 
   const sizeStyles = {
-    sm: { paddingVertical: SPACING.xs, paddingHorizontal: SPACING.md, fontSize: FONT_SIZE.sm },
-    md: { paddingVertical: SPACING.sm + 2, paddingHorizontal: SPACING.lg, fontSize: FONT_SIZE.md },
-    lg: { paddingVertical: SPACING.md, paddingHorizontal: SPACING.xl, fontSize: FONT_SIZE.lg },
+    sm: { minHeight: 36, paddingVertical: SPACING.xs, paddingHorizontal: SPACING.md, fontSize: FONT_SIZE.sm },
+    md: { minHeight: 44, paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg, fontSize: FONT_SIZE.md },
+    lg: { minHeight: 48, paddingVertical: SPACING.md, paddingHorizontal: SPACING.xl, fontSize: FONT_SIZE.md },
   };
 
-  const vs = variantStyles[variant];
-  const ss = sizeStyles[size];
+  const vs = variantStyles[variant] || variantStyles.primary;
+  const ss = sizeStyles[size] || sizeStyles.md;
 
   return (
-    <TouchableOpacity
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled || loading}
+      hitSlop={4}
       style={[
         styles.button,
         {
           backgroundColor: vs.bg,
+          borderColor: vs.borderColor,
+          minHeight: ss.minHeight,
           paddingVertical: ss.paddingVertical,
           paddingHorizontal: ss.paddingHorizontal,
         },
-        variant === 'outline' && { borderWidth: 1, borderColor: COLORS.amber },
-        disabled && styles.disabled,
         style,
       ]}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.7}
     >
       {loading ? (
         <ActivityIndicator color={vs.text} size="small" />
       ) : (
-        <>
-          {icon && icon}
-          <Text style={[styles.text, { color: vs.text, fontSize: ss.fontSize }, icon && { marginLeft: SPACING.xs }]}>
+        <View style={styles.content}>
+          {icon ? <View style={styles.iconSlot}>{icon}</View> : null}
+          <Text style={[styles.text, { color: vs.text, fontSize: ss.fontSize }]} numberOfLines={1}>
             {title}
           </Text>
-        </>
+        </View>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SHADOWS.sm,
+  },
+  iconSlot: {
+    marginRight: SPACING.sm,
   },
   text: {
-    fontWeight: '700',
-  },
-  disabled: {
-    opacity: 0.5,
+    fontWeight: '500',
   },
 });

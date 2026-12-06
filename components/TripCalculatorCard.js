@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Compass, Fuel, DollarSign, MapPin, Sparkles, Navigation } from 'lucide-react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Card } from './ui/Card';
 import { Input } from './ui/Input';
-import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS } from '../constants/theme';
+import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, TABULAR_NUMS } from '../constants/theme';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 
 export function TripCalculatorCard({ config }) {
@@ -14,128 +13,101 @@ export function TripCalculatorCard({ config }) {
 
   const distance = parseFloat(tripDistanceKm) || 0;
   const tolls = parseFloat(tollsCost) || 0;
-  const kml = config.fuelEfficiency || 30;
+  const kml = config.fuelEfficiency > 0 ? config.fuelEfficiency : 30;
   const fuelPrice = config.fuelPrice || 6.85;
 
-  // Cálculos de viagem
   const litersNeeded = distance / kml;
   const fuelCost = litersNeeded * fuelPrice;
   const tankCapacity = 12;
-  const tankRange = tankCapacity * kml; // ~360 km
-  const stopsNeeded = Math.floor(distance / (tankRange * 0.8)); // Paradas aos 80% do tanque (~280km)
+  const tankRange = tankCapacity * kml;
+  const safeStopInterval = Math.round(tankRange * 0.8);
+  const stopsNeeded = safeStopInterval > 0 ? Math.floor(distance / safeStopInterval) : 0;
 
-  // Custo por km total com peças
-  const costPerKm = (config.fuelPrice / kml) + 0.15; // Estimativa de peças acumuladas por km
+  const costPerKm = (fuelPrice / kml) + 0.15;
   const totalTripCost = (distance * costPerKm) + tolls;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.headerRow}>
-        <View style={styles.iconBox}>
-          <Compass size={20} color={COLORS.amber} />
-        </View>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>🗺️ Calculadora de Viagem & Rodovia</Text>
-          <Text style={styles.subtitle}>Planeje rolês e viagens com custo real por KM</Text>
-        </View>
-      </View>
+    <Card>
+      <Text style={styles.title}>Simulador de viagem</Text>
+      <Text style={styles.subtitle}>
+        Estimativa de consumo, paradas e pedágio por trajeto
+      </Text>
 
       <View style={styles.formRow}>
         <View style={styles.halfWidth}>
           <Input
-            label="Distância da Viagem (km)"
+            label="Distância"
             value={tripDistanceKm}
             onChangeText={setTripDistanceKm}
             keyboardType="numeric"
-            placeholder="Ex: 350"
+            placeholder="350"
             suffix="km"
           />
         </View>
         <View style={styles.halfWidth}>
           <Input
-            label="Pedágios Estimados (R$)"
+            label="Pedágios"
             value={tollsCost}
             onChangeText={setTollsCost}
             keyboardType="numeric"
-            placeholder="Ex: 45"
+            placeholder="45"
             prefix="R$"
           />
         </View>
       </View>
 
-      {/* Resultados da Viagem */}
       <View style={styles.resultsGrid}>
         <View style={styles.resultBox}>
-          <Fuel size={16} color={COLORS.emerald} />
           <Text style={styles.resultLabel}>Combustível</Text>
-          <Text style={[styles.resultValue, { color: COLORS.emerald }]}>
+          <Text style={[styles.resultValue, TABULAR_NUMS]}>
             {formatNumber(litersNeeded, 1)} L
           </Text>
-          <Text style={styles.resultSub}>{formatCurrency(fuelCost)}</Text>
-        </View>
-
-        <View style={styles.resultBox}>
-          <Navigation size={16} color={COLORS.cyan} />
-          <Text style={styles.resultLabel}>Paradas de Posto</Text>
-          <Text style={[styles.resultValue, { color: COLORS.cyan }]}>
-            {stopsNeeded > 0 ? `${stopsNeeded} ${stopsNeeded === 1 ? 'parada' : 'paradas'}` : 'Nenhuma'}
+          <Text style={[styles.resultSub, TABULAR_NUMS]}>
+            {formatCurrency(fuelCost)}
           </Text>
-          <Text style={styles.resultSub}>Cada ~280 km</Text>
         </View>
 
         <View style={styles.resultBox}>
-          <DollarSign size={16} color={COLORS.amber} />
-          <Text style={styles.resultLabel}>Custo Total</Text>
-          <Text style={[styles.resultValue, { color: COLORS.amber }]}>
+          <Text style={styles.resultLabel}>Abastecimentos</Text>
+          <Text style={[styles.resultValue, TABULAR_NUMS]}>
+            {stopsNeeded > 0 ? `${stopsNeeded} ${stopsNeeded === 1 ? 'parada' : 'paradas'}` : 'Direto'}
+          </Text>
+          <Text style={[styles.resultSub, TABULAR_NUMS]}>
+            A cada ~{safeStopInterval} km
+          </Text>
+        </View>
+
+        <View style={styles.resultBox}>
+          <Text style={styles.resultLabel}>Custo total</Text>
+          <Text style={[styles.resultValue, TABULAR_NUMS, { color: COLORS.accent }]}>
             {formatCurrency(totalTripCost)}
           </Text>
-          <Text style={styles.resultSub}>Gasolina + Pedágio + Peças</Text>
+          <Text style={styles.resultSub}>Gasolina, pedágio e desgaste</Text>
         </View>
       </View>
 
-      <View style={styles.tipBanner}>
-        <Sparkles size={14} color={COLORS.amber} />
-        <Text style={styles.tipText}>
-          Dica para viagens longas: Abasteça a cada <Text style={{ fontWeight: '800', color: COLORS.amber }}>250 - 280 km</Text> para evitar entrar na reserva do tanque da NS 200.
-        </Text>
-      </View>
+      <Text style={[styles.noteText, TABULAR_NUMS]}>
+        Tanque de 12 L com autonomia total de ~{formatNumber(tankRange, 0)} km
+      </Text>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginBottom: SPACING.md,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
-  iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.amberBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.sm,
-  },
-  headerText: {
-    flex: 1,
-  },
   title: {
     color: COLORS.textPrimary,
-    fontSize: FONT_SIZE.md,
-    fontWeight: '800',
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '500',
+    marginBottom: SPACING.xs,
   },
   subtitle: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
+    marginBottom: SPACING.lg,
   },
   formRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   halfWidth: {
     flex: 1,
@@ -143,44 +115,35 @@ const styles = StyleSheet.create({
   resultsGrid: {
     flexDirection: 'row',
     gap: SPACING.sm,
-    marginVertical: SPACING.md,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.md,
   },
   resultBox: {
     flex: 1,
-    backgroundColor: COLORS.bg,
-    padding: SPACING.sm + 2,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.bgInput,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
+    borderColor: COLORS.borderSubtle,
   },
   resultLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 4,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '400',
+    marginBottom: SPACING.xs,
   },
   resultValue: {
+    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.md,
-    fontWeight: '800',
-    marginTop: 2,
+    fontWeight: '500',
   },
   resultSub: {
     color: COLORS.textMuted,
-    fontSize: 9,
+    fontSize: 11,
     marginTop: 2,
   },
-  tipBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: COLORS.amberBg,
-    padding: SPACING.sm,
-    borderRadius: BORDER_RADIUS.sm,
-  },
-  tipText: {
-    color: COLORS.textSecondary,
+  noteText: {
+    color: COLORS.textMuted,
     fontSize: FONT_SIZE.xs,
-    flex: 1,
   },
 });

@@ -1,28 +1,40 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, BORDER_RADIUS, SPACING, FONT_SIZE } from '../../constants/theme';
+import { COLORS, BORDER_RADIUS, SPACING, FONT_SIZE, TABULAR_NUMS } from '../../constants/theme';
 
-export function ProgressBar({ value, maxValue = 100, color = COLORS.amber, label, showPercentage = true, height = 8 }) {
-  const percentage = Math.min(100, Math.max(0, (value / maxValue) * 100));
+export function ProgressBar({
+  value,
+  progress,
+  maxValue = 100,
+  color = COLORS.accent,
+  label,
+  showPercentage = true,
+  height = 6,
+  style,
+}) {
+  const raw = value !== undefined ? value : (progress !== undefined ? progress : 0);
+  const safeMax = maxValue > 0 ? maxValue : 100;
+  const percentage = Math.min(100, Math.max(0, (Number(raw) || 0) / safeMax * 100));
 
-  // Cor baseada na porcentagem (verde → amarelo → vermelho)
   const getStatusColor = () => {
     if (color !== 'auto') return color;
-    if (percentage > 60) return COLORS.emerald;
-    if (percentage > 30) return COLORS.amber;
-    return COLORS.red;
+    if (percentage > 50) return COLORS.success;
+    if (percentage > 20) return COLORS.accent;
+    return COLORS.danger;
   };
 
+  const activeColor = getStatusColor();
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       {(label || showPercentage) && (
         <View style={styles.labelRow}>
-          {label && <Text style={styles.label}>{label}</Text>}
-          {showPercentage && (
-            <Text style={[styles.percentage, { color: getStatusColor() }]}>
+          {label ? <Text style={styles.label}>{label}</Text> : <View />}
+          {showPercentage ? (
+            <Text style={[styles.percentage, TABULAR_NUMS, { color: activeColor }]}>
               {percentage.toFixed(0)}%
             </Text>
-          )}
+          ) : null}
         </View>
       )}
       <View style={[styles.track, { height }]}>
@@ -31,7 +43,7 @@ export function ProgressBar({ value, maxValue = 100, color = COLORS.amber, label
             styles.fill,
             {
               width: `${percentage}%`,
-              backgroundColor: getStatusColor(),
+              backgroundColor: activeColor,
               height,
             },
           ]}
@@ -54,18 +66,18 @@ const styles = StyleSheet.create({
   label: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   percentage: {
     fontSize: FONT_SIZE.xs,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   track: {
-    backgroundColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.bgElevated,
+    borderRadius: BORDER_RADIUS.xs,
     overflow: 'hidden',
   },
   fill: {
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: BORDER_RADIUS.xs,
   },
 });
