@@ -12,6 +12,7 @@ import { PressableScale } from './ui/PressableScale';
 import { COLORS, SPACING, FONT_SIZE, BORDER_RADIUS, ICON, TABULAR_NUMS } from '../constants/theme';
 import { EXPENSE_TYPE_LABELS } from '../constants/types';
 import { formatCurrency, formatNumber } from '../utils/calculations';
+import { FuelEntry } from '../models/FuelEntry';
 
 /**
  * Componente de Planilha e Formulário de Abastecimentos/Lançamentos (US01 / UC01 — Caso de Uso Dependente).
@@ -74,63 +75,27 @@ export function MaintenanceSpreadsheet({ logs, onAddLog, onDeleteLog }) {
   const liveCostPerKm = tripNum > 0 && costNum > 0 ? costNum / tripNum : null;
 
   /**
-   * Valida e submete o formulário de abastecimento ou lançamento (US01 / UC01).
+   * Valida via classe `FuelEntry` e submete o formulário de abastecimento/lançamento (US01 / UC01).
    *
    * Tratamento de Exceções / Validação de Entrada:
-   * - Como a exceção é ativada: Disparada quando campos obrigatórios (`odometerKm`,
-   *   `totalCost`) estão vazios, contêm valores não numéricos (`NaN`), são menores ou
-   *   iguais a zero, ou quando litros informados em abastecimento são inválidos (`<= 0`).
-   * - Como é tratada: Interrompe a submissão antes de invocar `onAddLog`, exibe feedback
-   *   imediato ao motociclista via `Alert.alert` e preserva o formulário aberto para
-   *   correção, impedindo gravação de dados corrompidos no SQLite.
+   * - Como a exceção é ativada: Ao instanciar `new FuelEntry(form)` com campos vazios,
+   *   não numéricos (`NaN`), valores `<= 0` ou `kmSinceLastRefill < 0`, o construtor lança
+   *   `RangeError`; falhas no SQLite propagadas por `onAddLog` também geram exceção.
+   * - Como é tratada: O bloco `try/catch` intercepta o erro antes da gravação, exibe
+   *   feedback imediato via `Alert.alert` e preserva o modal aberto para correção.
    */
   const handleSubmit = async () => {
-    const odoNum = parseFloat(form.odometerKm);
-    const totalNum = parseFloat(form.totalCost);
-
-    if (!form.odometerKm || !form.totalCost || Number.isNaN(odoNum) || Number.isNaN(totalNum) || odoNum <= 0 || totalNum <= 0) {
-      Alert.alert('Erro', 'Informe valores numéricos maiores que zero para odômetro e custo total.');
-      return;
-    }
-
-    const liters = form.litersFuel ? parseFloat(form.litersFuel) : null;
-    if (form.type === 'gas' && form.litersFuel && (Number.isNaN(liters) || liters <= 0)) {
-      Alert.alert('Erro', 'A quantidade de litros abastecidos deve ser maior que zero.');
-      return;
-    }
-
-    const trip = form.kmSinceLastRefill ? parseFloat(form.kmSinceLastRefill) : null;
-    if (trip !== null && (Number.isNaN(trip) || trip < 0)) {
-      Alert.alert('Erro', 'O trip parcial não pode ser negativo.');
-      return;
-    }
-
-    const kml = liters && trip && trip > 0 ? trip / liters : null;
-
-    let desc = form.description;
-    if (!desc && form.type === 'gas') {
-      desc = `Abastecimento: ${liters ? liters + 'L' : ''} · ${trip ? trip + 'km' : ''} ${kml ? '(' + kml.toFixed(1) + ' km/L)' : ''}`;
-    }
-
-    const logData = {
-      date: form.date,
-      odometerKm: odoNum,
-      type: form.type,
-      description: desc || 'Lançamento',
-      totalCost: totalNum,
-      litersFuel: liters,
-      litersOilBought: form.litersOilBought ? parseFloat(form.litersOilBought) : null,
-      litersOilUsed: form.litersOilUsed ? parseFloat(form.litersOilUsed) : null,
-      kmSinceLastRefill: trip,
-      calculatedKmPerLiter: kml,
-    };
-
     try {
-      await onAddLog(logData);
+      const entry = new FuelEntry(form);
+      await onAddLog(entry.toLogRecord());
       resetForm();
       setModalVisible(false);
     } catch (err) {
-      Alert.alert('Erro ao salvar', 'Não foi possível registrar o lançamento no banco local.');
+      const isValidationError = err instanceof RangeError || err instanceof TypeError;
+      Alert.alert(
+        isValidationError ? 'Erro' : 'Erro ao salvar',
+        isValidationError ? err.message : 'Não foi possível registrar o lançamento no banco local.'
+      );
     }
   };
 

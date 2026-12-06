@@ -4,8 +4,9 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "build:apk": "eas build -p android --profile preview"
+    "android": "expo run:android",
+    "build:apk": "eas build -p android --profile preview",
+    "ios": "expo run:ios"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

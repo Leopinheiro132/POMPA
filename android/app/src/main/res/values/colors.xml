@@ -1,0 +1,8 @@
+<resources>
+  <color name="splashscreen_background">#111214</color>
+  <color name="iconBackground">#111214</color>
+  <color name="colorPrimary">#023c69</color>
+  <color name="colorPrimaryDark">#111214</color>
+  <color name="navigationBarColor">#111214</color>
+  <color name="notification_icon_color">#E59524</color>
+</resources>

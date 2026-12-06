@@ -12,6 +12,7 @@ import { WearHealthGrid } from '../../components/WearHealthGrid';
 import { useConfig } from '../../hooks/useConfig';
 import { useLogs } from '../../hooks/useLogs';
 import { calculateBreakdown } from '../../utils/calculations';
+import { DashboardSummary } from '../../models/DashboardSummary';
 import { COLORS, SPACING } from '../../constants/theme';
 
 /**
@@ -41,9 +42,11 @@ export default function DashboardScreen() {
   const router = useRouter();
 
   let breakdown = null;
+  let dashboardSummary = null;
   if (config) {
     try {
       breakdown = calculateBreakdown(config);
+      dashboardSummary = new DashboardSummary(config, breakdown);
     } catch (err) {
       console.error('Erro ao calcular breakdown do Dashboard:', err);
     }
@@ -91,7 +94,7 @@ export default function DashboardScreen() {
     }
   };
 
-  if (configLoading || !config || !breakdown) {
+  if (configLoading || !config || !breakdown || !dashboardSummary) {
     return null;
   }
 
